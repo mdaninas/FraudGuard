@@ -22,7 +22,11 @@ def load_dataset() -> int:
     df["transaction_id"] = df["transaction_id"].astype(str)
 
     with get_connection() as conn:
-        df.to_sql("transactions", conn, if_exists="replace", index=False)
+        conn.execute("DELETE FROM transactions")
+        columns = ", ".join(df.columns)
+        placeholders = ", ".join(["?"] * len(df.columns))
+        stmt = f"INSERT INTO transactions ({columns}) VALUES ({placeholders})"
+        conn.executemany(stmt, df.values.tolist())
 
     return len(df)
 

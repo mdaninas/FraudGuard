@@ -7,6 +7,7 @@ Re-running is idempotent (existing chunks for the collection are wiped first).
 """
 
 import re
+from functools import lru_cache
 
 import chromadb
 from chromadb.config import Settings as ChromaSettings
@@ -36,6 +37,7 @@ def _chunk_markdown(text: str) -> list[str]:
     return chunks
 
 
+@lru_cache(maxsize=1)
 def get_client() -> chromadb.api.ClientAPI:
     settings.chroma_persist_dir.mkdir(parents=True, exist_ok=True)
     return chromadb.PersistentClient(
@@ -44,6 +46,7 @@ def get_client() -> chromadb.api.ClientAPI:
     )
 
 
+@lru_cache(maxsize=1)
 def get_collection() -> chromadb.api.models.Collection.Collection:
     client = get_client()
     ef = embedding_functions.DefaultEmbeddingFunction()
