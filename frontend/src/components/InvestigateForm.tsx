@@ -1,5 +1,5 @@
 import { ArrowRight, Loader2, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../providers/AppProviders'
 import type { TKey } from '../lib/i18n'
@@ -22,6 +22,14 @@ interface Props {
 export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Props) {
   const t = useT()
   const [value, setValue] = useState(defaultValue)
+  const lastDefaultRef = useRef(defaultValue)
+
+  useEffect(() => {
+    if (defaultValue !== lastDefaultRef.current) {
+      lastDefaultRef.current = defaultValue
+      if (defaultValue) setValue(defaultValue)
+    }
+  }, [defaultValue])
 
   const submit = (id: string) => {
     const trimmed = id.trim()

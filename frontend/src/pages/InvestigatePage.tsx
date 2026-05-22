@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { AlertCircle, FileSearch, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { InvestigateForm } from '../components/InvestigateForm'
 import { InvestigationReport } from '../components/InvestigationReport'
@@ -11,6 +12,8 @@ import { useT } from '../providers/AppProviders'
 export function InvestigatePage() {
   const t = useT()
   const [lastQueried, setLastQueried] = useState<string | null>(null)
+  const [searchParams] = useSearchParams()
+  const lastAutoTxRef = useRef<string | null>(null)
 
   const mutation = useMutation<Report, ApiError, string>({
     mutationFn: (id) => api.investigate(id),
@@ -20,6 +23,16 @@ export function InvestigatePage() {
     setLastQueried(id)
     mutation.mutate(id)
   }
+
+  useEffect(() => {
+    const tx = searchParams.get('tx')?.trim()
+    if (tx && tx !== lastAutoTxRef.current) {
+      lastAutoTxRef.current = tx
+      setLastQueried(tx)
+      mutation.mutate(tx)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
 
   return (
     <div className="space-y-8">
