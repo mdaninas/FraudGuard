@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: fraudguard-ai:latest
+    container_name: fraudguard-ai
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./chroma_db:/app/chroma_db
+    restart: unless-stopped

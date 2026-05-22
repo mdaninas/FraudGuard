@@ -1,0 +1,35 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+.git/
+.gitignore
+.github/
+
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Runtime artifacts — mounted as volumes instead
+chroma_db/
+data/*.db
+data/*.sqlite
+
+# Secrets — passed in via env_file at runtime
+.env
+.env.local
+
+# Repo-only files
+README.md
+Dockerfile
+docker-compose.yml
+FraudGuard_AI_Project_Detail.pdf
+tests/
+frontend/

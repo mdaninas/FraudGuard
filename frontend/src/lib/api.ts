@@ -1,0 +1,49 @@
+import type {
+  EvaluationResult,
+  InvestigationReport,
+  SuspiciousRow,
+  Transaction,
+} from './types'
+
+const BASE = import.meta.env.VITE_API_BASE ?? '/api'
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  })
+
+  if (!response.ok) {
+    let detail = response.statusText
+    try {
+      const body = await response.json()
+      if (typeof body.detail === 'string') detail = body.detail
+    } catch {
+      /* no JSON */
+    }
+    throw new ApiError(detail, response.status)
+  }
+
+  return response.json() as Promise<T>
+}
+
+export const api = {
+  health: () => request<{ status: string }>('/health'),
+  getTransaction: (id: string) => request<Transaction>(`/transactions/${id}`),
+  listSuspicious: (limit = 10) =>
+    request<SuspiciousRow[]>(`/transactions/suspicious/top?limit=${limit}`),
+  investigate: (id: string) =>
+    request<InvestigationReport>(`/investigate/${id}`, { method: 'POST' }),
+  evaluate: (threshold = 70) =>
+    request<EvaluationResult>(`/evaluate?threshold=${threshold}`, { method: 'POST' }),
+}
