@@ -3,6 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.main import _get_agent, app
 from app.tools.report_tool import LLMReportPart
 
@@ -72,3 +73,26 @@ def test_investigate_returns_404_for_missing_transaction(monkeypatch: pytest.Mon
     monkeypatch.setattr("app.agents.fraud_agent.generate_report", _fail)
     response = client.post("/investigate/DOES_NOT_EXIST")
     assert response.status_code == 404
+
+
+def test_investigate_requires_api_key_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "api_key", "test-secret")
+
+    fake = LLMReportPart(
+        policy_references=["[Mocked] policy snippet"],
+        recommended_actions=["Mocked action"],
+        final_assessment="Mocked assessment.",
+    )
+    monkeypatch.setattr("app.agents.fraud_agent.generate_report", lambda **_: fake)
+
+    unauth = client.post("/investigate/1000028")
+    assert unauth.status_code == 401
+
+    authed = client.post("/investigate/1000028", headers={"X-API-Key": "test-secret"})
+    assert authed.status_code == 200
+
+
+def test_transaction_endpoint_does_not_leak_fraud_flag() -> None:
+    response = client.get("/transactions/1000028")
+    assert response.status_code == 200
+    assert "fraud_flag" not in response.json()

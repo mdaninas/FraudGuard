@@ -23,6 +23,8 @@ dependencies = [
     # Data & evaluation
     "pandas>=2.2.0",
     "scikit-learn>=1.5.0",
+    # Security
+    "slowapi>=0.1.9",
 ]
 
 [dependency-groups]
