@@ -1,24 +1,25 @@
-import { Moon, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 
-import { useApp } from '../providers/AppProviders'
+import { useApp, useT } from '../providers/AppProviders'
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useApp()
-  const isDark = theme === 'dark'
+  const t = useT()
+
+  const label =
+    theme === 'system' ? t('theme.system') : theme === 'light' ? t('theme.light') : t('theme.dark')
+
+  const Icon = theme === 'system' ? Monitor : theme === 'light' ? Sun : Moon
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={isDark ? 'Light mode' : 'Dark mode'}
+      aria-label={label}
+      title={label}
       className="grid size-8 place-items-center rounded-md border border-border text-text-secondary transition-colors hover:border-border-bright hover:text-text-primary"
     >
-      {isDark ? (
-        <Sun className="size-4" strokeWidth={2} />
-      ) : (
-        <Moon className="size-4" strokeWidth={2} />
-      )}
+      <Icon className="size-4" strokeWidth={2} />
     </button>
   )
 }

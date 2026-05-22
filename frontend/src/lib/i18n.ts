@@ -107,6 +107,14 @@ const en = {
   'evaluate.note.heading': 'Why is recall low?',
   'evaluate.note.body':
     'Only anomaly_score has meaningful correlation with fraud_flag (~0.67). Other features are essentially uncorrelated, so the rules engine keeps precision high while recall stays bounded. Lifting recall further would require a trained statistical classifier.',
+
+  'error.boundary.title': 'Something went wrong',
+  'error.boundary.body': 'The app hit an unexpected error. Try reloading.',
+  'error.boundary.reload': 'Reload',
+
+  'theme.system': 'System',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
 }
 
 const id: typeof en = {
@@ -216,6 +224,14 @@ const id: typeof en = {
   'evaluate.note.heading': 'Kenapa recall rendah?',
   'evaluate.note.body':
     'Hanya anomaly_score yang punya korelasi kuat dengan fraud_flag (~0.67). Kolom lain hampir tidak berkorelasi, sehingga mesin aturan menjaga presisi tinggi sementara recall tetap terbatas. Peningkatan recall lebih lanjut membutuhkan klasifikasi statistik terlatih.',
+
+  'error.boundary.title': 'Terjadi kesalahan',
+  'error.boundary.body': 'Aplikasi mengalami error tak terduga. Coba muat ulang.',
+  'error.boundary.reload': 'Muat ulang',
+
+  'theme.system': 'Sistem',
+  'theme.light': 'Terang',
+  'theme.dark': 'Gelap',
 }
 
 const DICT: Record<Lang, typeof en> = { en, id }
