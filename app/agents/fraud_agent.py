@@ -11,7 +11,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.database.db import get_connection
 from app.tools.rag_tool import retrieve_policy_for_reasons
-from app.tools.report_tool import generate_report
+from app.tools.report_tool import LLMReportPart, generate_report
 from app.tools.risk_scoring_tool import calculate_risk_score
 from app.tools.sql_tool import get_transaction_by_id
 
@@ -50,13 +50,11 @@ def _generate_report(state: AgentState) -> AgentState:
     snippets = state.get("policy_snippets", [])
 
     if not risk["reasons"]:
-        llm_part = type(
-            "Empty", (), {
-                "policy_references": [],
-                "recommended_actions": [],
-                "final_assessment": "No risk signals detected; routine clearance.",
-            },
-        )()
+        llm_part = LLMReportPart(
+            policy_references=[],
+            recommended_actions=[],
+            final_assessment="No risk signals detected; routine clearance.",
+        )
     else:
         llm_part = generate_report(
             transaction=state["transaction"],

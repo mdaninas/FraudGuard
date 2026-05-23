@@ -4,6 +4,7 @@ Run as a script:
     uv run python -m app.evaluation
 """
 
+import functools
 from typing import Any
 
 from sklearn.metrics import (
@@ -18,21 +19,30 @@ from app.database.db import get_connection
 from app.tools.risk_scoring_tool import calculate_risk_score
 
 
-def evaluate_flagging(threshold: int = 70) -> dict[str, Any]:
+@functools.lru_cache(maxsize=1)
+def _get_scored_rows() -> tuple[tuple[int, int], ...]:
+    """Score every transaction once and cache (predicted_score, actual_fraud_flag).
+
+    The cache is not invalidated when the DB changes — call
+    ``_get_scored_rows.cache_clear()`` explicitly if rows are reloaded.
+    """
     with get_connection() as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM transactions").fetchall()]
+    return tuple(
+        (calculate_risk_score(row)["risk_score"], int(row["fraud_flag"]))
+        for row in rows
+    )
 
-    predicted: list[int] = []
-    actual: list[int] = []
-    for row in rows:
-        score = calculate_risk_score(row)["risk_score"]
-        predicted.append(int(score >= threshold))
-        actual.append(int(row["fraud_flag"]))
+
+def evaluate_flagging(threshold: int = 70) -> dict[str, Any]:
+    scored = _get_scored_rows()
+    predicted = [int(score >= threshold) for score, _ in scored]
+    actual = [actual_flag for _, actual_flag in scored]
 
     tn, fp, fn, tp = confusion_matrix(actual, predicted, labels=[0, 1]).ravel()
 
     return {
-        "rows_evaluated": len(rows),
+        "rows_evaluated": len(scored),
         "threshold": threshold,
         "accuracy": round(accuracy_score(actual, predicted), 4),
         "precision": round(precision_score(actual, predicted, zero_division=0), 4),

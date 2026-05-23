@@ -5,8 +5,15 @@ The LLM fills only the explanation parts of the investigation report
 override the deterministic scoring engine's decision.
 """
 
+from anthropic import APIError, APITimeoutError
 from langchain_anthropic import ChatAnthropic
 from pydantic import BaseModel, Field
+from tenacity import (
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 from app.config import settings
 
@@ -64,6 +71,12 @@ def _build_llm() -> ChatAnthropic:
     )
 
 
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=10),
+    retry=retry_if_exception_type((APIError, APITimeoutError)),
+    reraise=True,
+)
 def generate_report(
     transaction: dict,
     risk_result: dict,
