@@ -9,8 +9,10 @@ from slowapi.util import get_remote_address
 from app.config import settings
 from app.database.db import get_connection
 from app.evaluation import evaluate_flagging
+from app.lifespan import lifespan
 from app.logging_config import setup_logging
 from app.middleware import request_id_middleware
+from app.routers.investigations import router as investigations_router
 from app.schemas.response_schema import PublicTransaction
 from app.tools.risk_scoring_tool import calculate_risk_score
 from app.tools.sql_tool import get_top_transactions, get_transaction_by_id
@@ -27,6 +29,7 @@ app = FastAPI(
         {"name": "investigation", "description": "Agentic fraud investigation."},
         {"name": "evaluation", "description": "Offline metrics on the scoring engine."},
     ],
+    lifespan=lifespan,
 )
 
 limiter = Limiter(key_func=get_remote_address)
@@ -42,6 +45,8 @@ app.add_middleware(
 )
 
 app.middleware("http")(request_id_middleware)
+
+app.include_router(investigations_router)
 
 
 def require_api_key(x_api_key: str | None = Header(None)) -> None:
