@@ -1,4 +1,4 @@
-import { Activity, BarChart3, ShieldCheck } from 'lucide-react'
+import { Activity, BarChart3, History, ShieldCheck } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { useT } from '../providers/AppProviders'
@@ -13,6 +13,7 @@ export function Layout() {
     { to: '/', label: t('nav.investigate'), icon: ShieldCheck },
     { to: '/suspicious', label: t('nav.watchlist'), icon: Activity },
     { to: '/evaluate', label: t('nav.evaluation'), icon: BarChart3 },
+    { to: '/history', label: t('nav.history'), icon: History },
   ]
 
   return (

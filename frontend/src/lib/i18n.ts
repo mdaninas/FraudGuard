@@ -4,6 +4,7 @@ const en = {
   'nav.investigate': 'Investigate',
   'nav.watchlist': 'Watchlist',
   'nav.evaluation': 'Evaluation',
+  'nav.history': 'History',
 
   'layout.tagline': 'Transaction risk console',
   'layout.serverOnline': 'Server online',
@@ -118,12 +119,26 @@ const en = {
   'theme.system': 'System',
   'theme.light': 'Light',
   'theme.dark': 'Dark',
+
+  'history.section': 'History',
+  'history.title': 'Past investigations',
+  'history.description':
+    'Every investigation runs through this log. Click a row to reopen the report.',
+  'history.empty': 'No investigations yet. Run one to populate this list.',
+  'history.col.timestamp': 'Time',
+  'history.col.transaction': 'Transaction',
+  'history.col.score': 'Score',
+  'history.col.risk': 'Risk',
+  'history.col.summary': 'Summary',
+  'history.limitN': 'Latest {n}',
+  'history.loading': 'Loading…',
 }
 
 const id: typeof en = {
   'nav.investigate': 'Investigasi',
   'nav.watchlist': 'Daftar Pantauan',
   'nav.evaluation': 'Evaluasi',
+  'nav.history': 'Riwayat',
 
   'layout.tagline': 'Konsol risiko transaksi',
   'layout.serverOnline': 'Server aktif',
@@ -238,6 +253,19 @@ const id: typeof en = {
   'theme.system': 'Sistem',
   'theme.light': 'Terang',
   'theme.dark': 'Gelap',
+
+  'history.section': 'Riwayat',
+  'history.title': 'Riwayat investigasi',
+  'history.description':
+    'Setiap investigasi tercatat di tabel ini. Klik baris untuk membuka laporan asli.',
+  'history.empty': 'Belum ada investigasi. Jalankan satu untuk mengisi daftar.',
+  'history.col.timestamp': 'Waktu',
+  'history.col.transaction': 'Transaksi',
+  'history.col.score': 'Skor',
+  'history.col.risk': 'Risiko',
+  'history.col.summary': 'Ringkasan',
+  'history.limitN': '{n} terakhir',
+  'history.loading': 'Memuat…',
 }
 
 const DICT: Record<Lang, typeof en> = { en, id }

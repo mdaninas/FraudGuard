@@ -1,5 +1,6 @@
 import type {
   EvaluationResult,
+  InvestigationLog,
   InvestigationReport,
   SuspiciousRow,
   Transaction,
@@ -46,4 +47,6 @@ export const api = {
     request<InvestigationReport>(`/investigate/${id}`, { method: 'POST' }),
   evaluate: (threshold = 70) =>
     request<EvaluationResult>(`/evaluate?threshold=${threshold}`, { method: 'POST' }),
+  listInvestigations: (limit = 20) =>
+    request<InvestigationLog[]>(`/investigations?limit=${limit}`),
 }
