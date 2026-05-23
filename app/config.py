@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from dotenv import load_dotenv
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -16,7 +17,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    anthropic_api_key: str
+    anthropic_api_key: SecretStr
     anthropic_model: str = "claude-sonnet-4-6"
 
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'data' / 'fraudguard.db'}"
@@ -27,6 +28,10 @@ class Settings(BaseSettings):
 
     api_key: str = ""
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def anthropic_api_key_value(self) -> str:
+        return self.anthropic_api_key.get_secret_value()
 
     @property
     def sqlite_path(self) -> Path:

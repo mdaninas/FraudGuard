@@ -12,6 +12,8 @@ SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 def get_connection() -> Iterator[sqlite3.Connection]:
     settings.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(settings.sqlite_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.row_factory = sqlite3.Row
     try:
         yield conn
