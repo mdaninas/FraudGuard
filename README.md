@@ -16,7 +16,7 @@ atau bukan" tetap di Python. LLM cuma nulis narasi.
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
 Frontend    React 18, Vite, TypeScript, Tailwind v4
-Tests       pytest (25), tsc --noEmit
+Tests       pytest (30+ backend), vitest (baseline frontend)
 ```
 
 ### Cara kerjanya
@@ -177,11 +177,10 @@ container restart.
 uv run pytest -v
 ```
 
-25 test, semua pass dalam ~7 detik. LLM di-mock di `tests/test_api.py` jadi
-suite jalan offline dan tidak makan biaya.
-
-Coverage: scoring rule (8), SQL layer dengan temp DB (4), RAG dengan temp
-ChromaDB (4), API via TestClient (6), evaluation (3).
+30 test backend, semua pass dalam ~10 detik. LLM di-mock di
+`tests/test_api.py` jadi suite jalan offline dan tidak makan biaya. Frontend
+ada baseline test (utils, i18n, RiskBadge, InvestigateForm) tapi belum
+cover semua page.
 
 ### Struktur proyek
 
@@ -203,16 +202,12 @@ tests/                          pytest
 
 ### Belum ada / next
 
-- Belum ada auth. Untuk production minimal butuh JWT + RBAC sebelum
-  `investigation_logs` bisa dipakai sebagai audit trail.
-- ChromaDB jalan in-process. Untuk yang serius, ganti Qdrant atau pgvector +
-  embedding model hosted.
-- Output LLM selalu English walaupun UI Indonesia. Tinggal wiring bahasa ke
-  system prompt, belum saya kerjakan.
-- Belum ada CI. Workflow yang jalanin `pytest` dan `tsc --noEmit` di setiap
-  PR adalah gap yang jelas.
-- Dataset dari Kaggle dan policy markdown-nya pendek. Dengan dokumen
-  kebijakan yang lebih panjang, cerita kualitas RAG-nya beda.
+Auth belum ada, jadi `investigation_logs` belum bisa beneran dipakai sebagai
+audit trail. ChromaDB masih in-process, sekali instance saja — Qdrant atau
+pgvector kalau mau scale. Output LLM masih English walaupun UI Indonesia
+karena prompt-nya English, belum saya wiring bahasanya. Dataset Kaggle juga
+artificial banget, jadi cerita kualitas RAG-nya akan beda kalau pakai
+dokumen kebijakan asli.
 
 ---
 
@@ -229,7 +224,7 @@ or not" stays in Python. The LLM only writes prose.
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
 Frontend    React 18, Vite, TypeScript, Tailwind v4
-Tests       pytest (25), tsc --noEmit
+Tests       pytest (30+ backend), vitest (baseline frontend)
 ```
 
 ### How it works
@@ -387,11 +382,9 @@ restarts.
 uv run pytest -v
 ```
 
-25 tests, all pass in ~7 seconds. The LLM is mocked in `tests/test_api.py`
-so the suite runs offline and costs nothing.
-
-Coverage: scoring rules (8), SQL layer with isolated temp DB (4), RAG with
-isolated temp ChromaDB (4), API via TestClient (6), evaluation (3).
+30 backend tests, ~10 seconds. The LLM is mocked in `tests/test_api.py` so
+the suite runs offline and costs nothing. Frontend has baseline tests
+(utils, i18n, RiskBadge, InvestigateForm) but not full coverage yet.
 
 ### Project layout
 
@@ -413,17 +406,12 @@ tests/                          pytest
 
 ### What's missing
 
-- No auth. A real deployment needs JWT + RBAC before the
-  `investigation_logs` table can be treated as an audit trail.
-- ChromaDB runs in-process. For anything serious, Qdrant or pgvector with
-  a hosted embedding model.
-- LLM output is always English even when the UI is in Indonesian. Wiring
-  the language through to the system prompt is a small change I haven't
-  done yet.
-- No CI. A workflow that runs `pytest` and `tsc --noEmit` on every PR is
-  the obvious gap.
-- The dataset is from Kaggle and the policy markdown files are short. With
-  longer real policy documents, the RAG quality story would change.
+No auth yet, so `investigation_logs` doesn't really count as an audit
+trail. ChromaDB still in-process and single-instance — Qdrant or pgvector
+if you want to scale. LLM output is English even when the UI is set to
+Indonesian; wiring the language through to the prompt is something I
+haven't gotten around to. And the dataset is Kaggle, so the RAG story is
+artificial until you swap in real policy docs.
 
 ---
 

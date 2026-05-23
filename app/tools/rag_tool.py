@@ -1,5 +1,3 @@
-"""RAG tool: fetch policy context relevant to a list of risk reasons."""
-
 from app.rag.retriever import retrieve_policy_context
 
 

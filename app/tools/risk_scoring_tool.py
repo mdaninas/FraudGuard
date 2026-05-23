@@ -1,24 +1,9 @@
-"""Deterministic rule-based risk scoring engine.
+"""Rule-based scoring. LLM doesn't touch the flag.
 
-The LLM never overrides this output — the scoring engine owns the `flagged`
-decision; the LLM only explains and reports.
-
-Rules and weights are calibrated against the Kaggle banking_transactions.csv
-distribution (10,000 rows). The blueprint's "0-39 Low / 40-69 Medium / 70+
-High" bands are preserved; weights are scaled so those bands map onto realistic
-combinations of risk indicators in this dataset.
-
-Notable departures from the original blueprint:
-
-- `device_risk_score` and `transaction_velocity_score` are 0–100 in the
-  dataset (blueprint assumed 0–1). Thresholds use `>= 75` (~p75).
-- `login_attempts`, `failed_transactions_last_30d`, `geo_distance_km`,
-  `account_age_days`, and the amount/balance ratio use percentile-based
-  thresholds rather than the blueprint's hard-coded values.
-- Correlation analysis showed `anomaly_score` is the only feature with a
-  meaningful link to `fraud_flag` (~0.67); other features are near-zero
-  correlation. `anomaly_score` is weighted as the dominant signal
-  (>= 0.75 → +40, >= 0.50 → +20).
+Thresholds tuned to the Kaggle data. Two things bit me:
+- device_risk_score and transaction_velocity_score are 0-100, not 0-1.
+- Only anomaly_score actually correlates with fraud_flag (~0.67); the rest
+  are pretty much noise, so they get small weights.
 """
 
 from typing import Any

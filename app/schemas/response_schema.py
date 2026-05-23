@@ -1,5 +1,3 @@
-"""Pydantic models for FastAPI request/response payloads."""
-
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -17,8 +15,7 @@ class RiskResult(BaseModel):
 
 
 class PublicTransaction(BaseModel):
-    """Transaction fields safe to expose at runtime — excludes ground-truth `fraud_flag`."""
-
+    # Same as the DB row but without fraud_flag, since that's ground-truth label.
     transaction_id: str
     transaction_amount: float
     login_attempts: int | None = None
