@@ -51,3 +51,17 @@ class InvestigationReport(BaseModel):
     policy_references: list[str]
     recommended_actions: list[str]
     final_assessment: str
+
+
+class InvestigationLogItem(BaseModel):
+    id: int
+    transaction_id: str
+    risk_score: int = Field(ge=0, le=100)
+    risk_level: RiskLevel
+    flagged: bool
+    review_required: bool
+    suspicious_factors: list[str]
+    policy_references: list[str]
+    recommended_actions: list[str]
+    final_assessment: str
+    created_at: str
