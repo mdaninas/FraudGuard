@@ -114,6 +114,19 @@ npm run dev
 
 Buka <http://localhost:5173>. Swagger di <http://localhost:8000/docs>.
 
+### Production build
+
+Saat dev, frontend pakai Vite proxy. Saat build production, set `VITE_API_BASE` ke URL backend:
+
+```bash
+cd frontend
+cp .env.example .env.local      # atau .env.production
+# Edit .env.local — set VITE_API_BASE=https://your-backend.example.com
+npm run build                   # output di frontend/dist/
+```
+
+Deploy `frontend/dist/` ke static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages, dst).
+
 ### Contoh transaction ID
 
 | ID | Skenario |
@@ -311,6 +324,19 @@ npm run dev
 ```
 
 Open <http://localhost:5173>. Swagger at <http://localhost:8000/docs>.
+
+### Production build
+
+In dev the frontend uses the Vite proxy. For a production build, set `VITE_API_BASE` to the backend URL:
+
+```bash
+cd frontend
+cp .env.example .env.local      # or .env.production
+# Edit .env.local — set VITE_API_BASE=https://your-backend.example.com
+npm run build                   # output in frontend/dist/
+```
+
+Deploy `frontend/dist/` to any static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages, etc.).
 
 ### Sample transaction IDs
 
