@@ -19,6 +19,10 @@ RUN uv sync --frozen --no-dev
 
 RUN useradd --create-home --uid 1000 appuser \
     && chown -R appuser:appuser /app
+
+RUN HOME=/home/appuser uv run python -c "from chromadb.utils.embedding_functions import DefaultEmbeddingFunction; DefaultEmbeddingFunction()(['warmup'])" \
+    && chown -R appuser:appuser /home/appuser/.cache
+
 USER appuser
 
 EXPOSE 8000

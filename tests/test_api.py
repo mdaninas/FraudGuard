@@ -20,7 +20,10 @@ def _clear_agent_cache():
 def test_health_returns_ok() -> None:
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["db"] == "ok"
+    assert body["chroma"] == "ok"
 
 
 def test_get_transaction_returns_row() -> None:
