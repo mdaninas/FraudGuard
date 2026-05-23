@@ -16,3 +16,11 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+  bootstrap:
+    extends:
+      service: app
+    container_name: fraudguard-bootstrap
+    command: uv run python -m scripts.bootstrap
+    restart: "no"
+    depends_on: []
