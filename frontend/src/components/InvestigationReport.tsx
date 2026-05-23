@@ -5,6 +5,7 @@ import {
   FileText,
   Gavel,
 } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 
 import type { InvestigationReport as Report } from '../lib/types'
@@ -86,7 +87,9 @@ function SummaryCard({ report, accent }: SummaryProps) {
           />
           <Stat
             label={t('report.stat.factorCount')}
-            value={`${report.suspicious_factors.length} ${t('report.stat.signals')}`}
+            value={`${report.suspicious_factors.length} ${t(
+              report.suspicious_factors.length === 1 ? 'report.stat.signal' : 'report.stat.signals',
+            )}`}
           />
         </dl>
       </div>
@@ -184,22 +187,40 @@ function PolicyCard({ references }: { references: string[] }) {
         {references.length === 0 && (
           <p className="text-sm text-text-muted md:col-span-2">{t('report.card.policy.empty')}</p>
         )}
-        {references.map((ref, idx) => {
-          const { source, body } = parsePolicyReference(ref)
-          return (
-            <article
-              key={idx}
-              className="flex flex-col gap-2 rounded-md border border-border bg-base p-4"
-            >
-              <span className="self-start rounded-sm bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
-                {source ?? t('report.card.policy.fallback')}
-              </span>
-              <p className="text-sm leading-relaxed text-text-secondary">{body}</p>
-            </article>
-          )
-        })}
+        {references.map((ref, idx) => (
+          <PolicyItem key={idx} reference={ref} />
+        ))}
       </div>
     </Card>
+  )
+}
+
+function PolicyItem({ reference }: { reference: string }) {
+  const t = useT()
+  const { source, body } = parsePolicyReference(reference)
+  const [expanded, setExpanded] = useState(false)
+
+  return (
+    <article className="flex flex-col gap-2 rounded-md border border-border bg-base p-4">
+      <span className="self-start rounded-sm bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+        {source ?? t('report.card.policy.fallback')}
+      </span>
+      <p
+        className={cn(
+          'text-sm leading-relaxed text-text-secondary',
+          !expanded && 'line-clamp-3',
+        )}
+      >
+        {body}
+      </p>
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="self-end text-[12px] font-medium text-accent transition-colors hover:text-accent-bright"
+      >
+        {expanded ? t('report.policy.showLess') : t('report.policy.showMore')}
+      </button>
+    </article>
   )
 }
 

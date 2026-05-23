@@ -23,6 +23,7 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
   const t = useT()
   const [value, setValue] = useState(defaultValue)
   const lastDefaultRef = useRef(defaultValue)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (defaultValue !== lastDefaultRef.current) {
@@ -30,6 +31,25 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
       if (defaultValue) setValue(defaultValue)
     }
   }, [defaultValue])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/') return
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName
+      const isEditable =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable === true
+      if (isEditable) return
+      e.preventDefault()
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const submit = (id: string) => {
     const trimmed = id.trim()
@@ -49,6 +69,7 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
       >
         <Search className="size-4 text-text-muted" strokeWidth={2} />
         <input
+          ref={inputRef}
           type="text"
           value={value}
           onChange={(e) => setValue(e.target.value)}

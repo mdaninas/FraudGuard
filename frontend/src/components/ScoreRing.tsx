@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 import type { RiskLevel } from '../lib/types'
 import { useT } from '../providers/AppProviders'
 import { cn, riskColor } from '../lib/utils'
@@ -14,7 +16,16 @@ export function ScoreRing({ score, level, size = 152 }: Props) {
   const radius = (size - 14) / 2
   const circumference = 2 * Math.PI * radius
   const clamped = Math.max(0, Math.min(100, score))
-  const offset = circumference - (clamped / 100) * circumference
+
+  // Animate from 0 every time the score changes — gives a "fill up" feel on each new investigation.
+  const [animated, setAnimated] = useState(0)
+  useEffect(() => {
+    setAnimated(0)
+    const id = window.setTimeout(() => setAnimated(clamped), 50)
+    return () => window.clearTimeout(id)
+  }, [clamped])
+
+  const offset = circumference - (animated / 100) * circumference
 
   return (
     <div className="relative" style={{ width: size, height: size }}>

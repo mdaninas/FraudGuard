@@ -51,6 +51,7 @@ const en = {
   'report.stat.factorCount': 'Factors',
   'report.stat.yes': 'Yes',
   'report.stat.no': 'No',
+  'report.stat.signal': 'signal',
   'report.stat.signals': 'signals',
   'report.card.factors.title': 'Suspicious factors',
   'report.card.factors.subtitle': 'Output of the scoring engine',
@@ -62,6 +63,8 @@ const en = {
   'report.card.policy.subtitle': 'AML, KYC, and SOP documents',
   'report.card.policy.empty': 'No matching policy found.',
   'report.card.policy.fallback': 'Policy',
+  'report.policy.showMore': 'Show more',
+  'report.policy.showLess': 'Show less',
   'report.card.assessment.title': 'Analyst summary',
   'report.card.assessment.subtitle': 'Final assessment',
 
@@ -168,6 +171,7 @@ const id: typeof en = {
   'report.stat.factorCount': 'Faktor',
   'report.stat.yes': 'Ya',
   'report.stat.no': 'Tidak',
+  'report.stat.signal': 'sinyal',
   'report.stat.signals': 'sinyal',
   'report.card.factors.title': 'Faktor mencurigakan',
   'report.card.factors.subtitle': 'Output mesin skor',
@@ -179,6 +183,8 @@ const id: typeof en = {
   'report.card.policy.subtitle': 'Dokumen AML, KYC, dan SOP',
   'report.card.policy.empty': 'Tidak ada kebijakan yang cocok.',
   'report.card.policy.fallback': 'Kebijakan',
+  'report.policy.showMore': 'Tampilkan selengkapnya',
+  'report.policy.showLess': 'Sembunyikan',
   'report.card.assessment.title': 'Ringkasan analis',
   'report.card.assessment.subtitle': 'Penilaian akhir',
 
