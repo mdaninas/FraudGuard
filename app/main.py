@@ -1,21 +1,32 @@
 from functools import lru_cache
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from app.config import settings
+from app.database.db import get_connection
 from app.evaluation import evaluate_flagging
+from app.logging_config import setup_logging
+from app.middleware import request_id_middleware
 from app.schemas.response_schema import PublicTransaction
 from app.tools.risk_scoring_tool import calculate_risk_score
 from app.tools.sql_tool import get_top_transactions, get_transaction_by_id
+
+setup_logging()
 
 app = FastAPI(
     title="FraudGuard AI",
     description="Agentic fraud investigation assistant.",
     version="0.1.0",
+    openapi_tags=[
+        {"name": "system", "description": "Service health & ops."},
+        {"name": "transactions", "description": "Read-only transaction lookups."},
+        {"name": "investigation", "description": "Agentic fraud investigation."},
+        {"name": "evaluation", "description": "Offline metrics on the scoring engine."},
+    ],
 )
 
 limiter = Limiter(key_func=get_remote_address)
@@ -29,6 +40,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.middleware("http")(request_id_middleware)
 
 
 def require_api_key(x_api_key: str | None = Header(None)) -> None:
@@ -46,12 +59,44 @@ def _get_agent():
     return build_fraud_agent()
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def _check_db() -> str:
+    try:
+        with get_connection() as conn:
+            conn.execute("SELECT 1 FROM transactions LIMIT 1").fetchone()
+        return "ok"
+    except Exception as exc:
+        return f"error: {type(exc).__name__}"
 
 
-@app.get("/transactions/{transaction_id}", response_model=PublicTransaction)
+def _check_chroma() -> str:
+    try:
+        from app.rag.ingest_documents import get_collection
+
+        get_collection().count()
+        return "ok"
+    except Exception as exc:
+        return f"error: {type(exc).__name__}"
+
+
+@app.get("/health", tags=["system"])
+def health(response: Response) -> dict[str, str]:
+    db_status = _check_db()
+    chroma_status = _check_chroma()
+    overall_ok = db_status == "ok" and chroma_status == "ok"
+    if not overall_ok:
+        response.status_code = 503
+    return {
+        "status": "ok" if overall_ok else "degraded",
+        "db": db_status,
+        "chroma": chroma_status,
+    }
+
+
+@app.get(
+    "/transactions/{transaction_id}",
+    response_model=PublicTransaction,
+    tags=["transactions"],
+)
 def get_transaction(transaction_id: str) -> dict:
     tx = get_transaction_by_id(transaction_id)
     if tx is None:
@@ -59,7 +104,7 @@ def get_transaction(transaction_id: str) -> dict:
     return tx
 
 
-@app.get("/transactions/suspicious/top")
+@app.get("/transactions/suspicious/top", tags=["transactions"])
 def list_suspicious(limit: int = Query(10, ge=1, le=100)) -> list[dict]:
     rows = get_top_transactions(limit=limit)
     result = []
@@ -69,7 +114,7 @@ def list_suspicious(limit: int = Query(10, ge=1, le=100)) -> list[dict]:
     return result
 
 
-@app.post("/investigate/{transaction_id}")
+@app.post("/investigate/{transaction_id}", tags=["investigation"])
 @limiter.limit("10/minute")
 def investigate(
     request: Request,
@@ -83,6 +128,6 @@ def investigate(
     return final_state["report"]
 
 
-@app.post("/evaluate")
+@app.post("/evaluate", tags=["evaluation"])
 def evaluate(threshold: int = Query(70, ge=1, le=100)) -> dict:
     return evaluate_flagging(threshold=threshold)
