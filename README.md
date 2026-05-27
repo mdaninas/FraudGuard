@@ -1,3 +1,14 @@
+---
+title: FraudGuard AI
+emoji: 🛡️
+colorFrom: red
+colorTo: gray
+sdk: docker
+app_port: 8000
+pinned: false
+short_description: Agentic fraud investigation — rule engine + ML + RAG + Claude
+---
+
 # FraudGuard
 
 > [Bahasa Indonesia](#-bahasa-indonesia) · [English](#-english)
@@ -132,20 +143,45 @@ Aman dijalankan ulang.
 
 Buka <http://localhost:5173>. Swagger di <http://localhost:8000/docs>.
 
-### Production build
+### Deploy ke HuggingFace Spaces (single container, free)
 
-Saat development, frontend menggunakan Vite proxy. Untuk production
-build, set `VITE_API_BASE` ke URL backend:
+Dockerfile sudah multi-stage: stage 1 build frontend Vite, stage 2 jadi
+Python runtime yang serve API plus static dist. Single container, single
+URL, tidak perlu CORS atau split deploy.
+
+Langkah:
+
+1. Push repo ke GitHub.
+2. Buka <https://huggingface.co/new-space> → pilih **Docker** SDK,
+   visibility **Public**, hardware **CPU basic (free)**.
+3. Di tab **Settings → Variables and secrets**:
+   - Secret: `ANTHROPIC_API_KEY` = key dari Anthropic console
+   - Variable: `AUTO_BOOTSTRAP` = `true` (wajib — agar SQLite + ChromaDB
+     + ML model ter-generate saat first boot)
+   - Variable (opsional): `DAILY_INVESTIGATE_CAP` = `200` (default)
+4. Di tab **Files**, link repo GitHub atau push manual via `git push hf`.
+5. HF Spaces auto-build dari `Dockerfile`. Build pertama ~5–8 menit
+   (frontend npm install + python deps + embedding warmup). Boot
+   berikutnya ~30 detik (termasuk auto-bootstrap).
+
+YAML frontmatter di README atas (`title`, `emoji`, `sdk: docker`,
+`app_port: 8000`) dipakai HF Spaces untuk metadata Space — di GitHub
+tidak terlihat.
+
+### Production build (split deploy alternatif)
+
+Untuk split deploy (backend di Railway/Fly, frontend di Vercel/Netlify),
+set `VITE_API_BASE` ke URL backend saat build frontend:
 
 ```bash
 cd frontend
-cp .env.example .env.local      # atau .env.production
+cp .env.example .env.local
 # Edit .env.local — set VITE_API_BASE=https://your-backend.example.com
 npm run build                   # output di frontend/dist/
 ```
 
-Deploy `frontend/dist/` ke static host (Vercel, Netlify, Cloudflare
-Pages, GitHub Pages, dsb).
+Deploy `frontend/dist/` ke static host. Untuk backend, set
+`CORS_ORIGINS` ke URL frontend.
 
 ### Contoh transaction ID
 
@@ -367,20 +403,45 @@ Safe to re-run.
 
 Open <http://localhost:5173>. Swagger at <http://localhost:8000/docs>.
 
-### Production build
+### Deploy to HuggingFace Spaces (single container, free)
 
-In development the frontend uses the Vite proxy. For a production
-build, set `VITE_API_BASE` to the backend URL:
+The Dockerfile is multi-stage: stage 1 builds the Vite frontend, stage 2
+is the Python runtime that serves both the API and the static dist.
+Single container, single URL, no CORS, no split deploy.
+
+Steps:
+
+1. Push the repo to GitHub.
+2. Open <https://huggingface.co/new-space> → select **Docker** SDK,
+   visibility **Public**, hardware **CPU basic (free)**.
+3. Under **Settings → Variables and secrets**:
+   - Secret: `ANTHROPIC_API_KEY` = key from the Anthropic console
+   - Variable: `AUTO_BOOTSTRAP` = `true` (required — so SQLite +
+     ChromaDB + ML model regenerate on first boot)
+   - Variable (optional): `DAILY_INVESTIGATE_CAP` = `200` (default)
+4. Under **Files**, link the GitHub repo or `git push hf` manually.
+5. HF Spaces auto-builds from `Dockerfile`. First build takes ~5–8
+   minutes (frontend npm install + python deps + embedding warmup).
+   Subsequent boots take ~30 seconds (including auto-bootstrap).
+
+The YAML frontmatter at the top of this README (`title`, `emoji`,
+`sdk: docker`, `app_port: 8000`) is consumed by HF Spaces as Space
+metadata — GitHub hides it.
+
+### Production build (split deploy alternative)
+
+For a split deploy (backend on Railway/Fly, frontend on Vercel/Netlify),
+set `VITE_API_BASE` to the backend URL at build time:
 
 ```bash
 cd frontend
-cp .env.example .env.local      # or .env.production
+cp .env.example .env.local
 # Edit .env.local — set VITE_API_BASE=https://your-backend.example.com
 npm run build                   # output in frontend/dist/
 ```
 
-Deploy `frontend/dist/` to any static host (Vercel, Netlify, Cloudflare
-Pages, GitHub Pages, etc).
+Deploy `frontend/dist/` to any static host. For the backend, set
+`CORS_ORIGINS` to the frontend URL.
 
 ### Sample transaction IDs
 

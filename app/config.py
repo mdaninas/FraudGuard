@@ -29,6 +29,15 @@ class Settings(BaseSettings):
     api_key: str = ""
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Auto-bootstrap (load CSV + ingest RAG + train ML) on startup ketika state
+    # kosong. Default off agar test suite + dev workflow tidak terpicu.
+    # Set true di production deploy (Railway / HF Spaces / Render).
+    auto_bootstrap: bool = False
+
+    # Daily cap untuk /investigate (per process, reset on restart). Mencegah
+    # API credit habis kalau demo public di-abuse. Sliding window per UTC day.
+    daily_investigate_cap: int = 200
+
     @property
     def anthropic_api_key_value(self) -> str:
         return self.anthropic_api_key.get_secret_value()

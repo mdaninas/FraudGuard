@@ -32,4 +32,9 @@ Dockerfile
 docker-compose.yml
 FraudGuard_AI_Project_Detail.pdf
 tests/
-frontend/
+
+# Frontend build artifacts (Dockerfile build stage regenerates these)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/

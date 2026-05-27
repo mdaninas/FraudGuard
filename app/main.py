@@ -1,7 +1,12 @@
+import threading
+from datetime import datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -56,6 +61,34 @@ def require_api_key(x_api_key: str | None = Header(None)) -> None:
     if x_api_key != settings.api_key:
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
     return None
+
+
+class _DailyInvestigateCap:
+    """In-memory daily call counter untuk /investigate.
+
+    Reset otomatis tiap UTC day. Per-process state (single uvicorn worker assumed
+    untuk free tier deploy). Thread-safe untuk multi-thread di dalam 1 worker.
+    """
+
+    def __init__(self, cap_per_day: int) -> None:
+        self._cap = cap_per_day
+        self._lock = threading.Lock()
+        self._date = datetime.now(timezone.utc).date()
+        self._count = 0
+
+    def check_and_increment(self) -> tuple[bool, int, int]:
+        with self._lock:
+            today = datetime.now(timezone.utc).date()
+            if today != self._date:
+                self._date = today
+                self._count = 0
+            if self._count >= self._cap:
+                return False, self._count, self._cap
+            self._count += 1
+            return True, self._count, self._cap
+
+
+_cost_cap = _DailyInvestigateCap(cap_per_day=settings.daily_investigate_cap)
 
 
 @lru_cache(maxsize=1)
@@ -127,6 +160,15 @@ def investigate(
     transaction_id: str,
     _: None = Depends(require_api_key),
 ) -> dict:
+    ok, used, cap = _cost_cap.check_and_increment()
+    if not ok:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"Daily investigation cap tercapai ({used}/{cap}). "
+                "Reset besok 00:00 UTC. Cap ini melindungi API credit dari abuse."
+            ),
+        )
     agent = _get_agent()
     final_state = agent.invoke({"transaction_id": transaction_id})
     if final_state.get("error"):
@@ -145,3 +187,30 @@ def evaluate(
             detail="ML model not trained. Run `python -m scripts.train_classifier`.",
         )
     return evaluate_flagging(threshold=threshold, engine=engine)  # type: ignore[arg-type]
+
+
+# --- Frontend serving (single-container production mode, mis. HF Spaces) ---
+#
+# Saat frontend/dist/ tersedia (di-build oleh Dockerfile stage 1), FastAPI
+# serve aset Vite di /assets/* dan fallback ke index.html untuk path lain.
+# React Router handle client-side routing dari sana.
+#
+# Catch-all GET tidak konflik dengan POST routes (/investigate, /evaluate)
+# karena Starlette match per-method. GET routes backend (/health, /transactions/*,
+# /investigations) sudah terdaftar lebih dulu, jadi tetap menang.
+#
+# Saat dev (frontend run via `npm run dev` di port lain), block ini skip.
+_FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if _FRONTEND_DIST.exists():
+    _assets_dir = _FRONTEND_DIST / "assets"
+    if _assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=_assets_dir), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str) -> FileResponse:
+        candidate = _FRONTEND_DIST / full_path
+        if candidate.is_file():
+            return FileResponse(candidate)
+        # SPA fallback: client-side routes (/, /investigate, /history, /evaluate)
+        # di-handle React Router setelah index.html load.
+        return FileResponse(_FRONTEND_DIST / "index.html")

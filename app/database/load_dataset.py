@@ -4,17 +4,36 @@ Run:
     uv run python -m app.database.load_dataset
 """
 
+from pathlib import Path
+
 import pandas as pd
 
 from app.config import PROJECT_ROOT
 from app.database.db import get_connection, init_db
 
-CSV_PATH = PROJECT_ROOT / "data" / "banking_transactions.csv"
+
+def _resolve_csv_path() -> Path:
+    """Return the dataset CSV path.
+
+    Falls back to seed/ when data/ is overlaid by an empty persistent volume
+    (deployment scenario). Local dev hits the primary path.
+    """
+    primary = PROJECT_ROOT / "data" / "banking_transactions.csv"
+    if primary.exists():
+        return primary
+    seed = PROJECT_ROOT / "seed" / "banking_transactions.csv"
+    if seed.exists():
+        return seed
+    raise FileNotFoundError(
+        "banking_transactions.csv tidak ditemukan di data/ maupun seed/. "
+        "Untuk lokal: pastikan dataset Kaggle ada di data/. "
+        "Untuk Docker: pastikan COPY data/banking_transactions.csv di Dockerfile."
+    )
 
 
 def load_dataset() -> int:
     init_db()
-    df = pd.read_csv(CSV_PATH)
+    df = pd.read_csv(_resolve_csv_path())
 
     if df["fraud_flag"].dtype == object:
         df["fraud_flag"] = df["fraud_flag"].astype(str).str.strip().str.upper().map({"TRUE": 1, "FALSE": 0})
