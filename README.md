@@ -6,7 +6,7 @@ colorTo: gray
 sdk: docker
 app_port: 8000
 pinned: false
-short_description: Agentic fraud investigation — rule engine + ML + RAG + Claude
+short_description: Fraud investigation tool — rule + ML + RAG + Claude
 ---
 
 # FraudGuard
