@@ -6,17 +6,19 @@
 
 ## 🇮🇩 Bahasa Indonesia
 
-Tool investigasi fraud transaksi bank. Kasih ID transaksi, sistem jalankan
-scoring berbasis rule, ambil paragraf kebijakan yang relevan dari dokumen
-internal pakai RAG, lalu Claude tulis laporan investigasinya. Output JSON.
+Tool investigasi fraud transaksi bank. Diberi ID transaksi, sistem
+menjalankan scoring berbasis rule, mengambil paragraf kebijakan yang
+relevan dari dokumen internal melalui RAG, lalu Claude menyusun laporan
+investigasi. Output berformat JSON.
 
-Intinya di **pemisahan tanggung jawab**: bagian yang memutuskan "ini fraud
-atau bukan" tetap di Python. LLM cuma nulis narasi.
+Selling point arsitekturnya: **pemisahan tanggung jawab**. Bagian yang
+memutuskan "ini fraud atau bukan" tetap di Python. LLM hanya menulis
+narasi.
 
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
 Frontend    React 18, Vite, TypeScript, Tailwind v4
-Tests       pytest (30+ backend), vitest (baseline frontend)
+Tests       pytest (40 backend), vitest (21 frontend)
 ```
 
 ### Cara kerjanya
@@ -26,7 +28,7 @@ POST /investigate/1000028
    │
    ▼
 get_transaction   → ambil baris dari SQLite
-score_transaction → mesin aturan set risk_score, risk_level, flagged
+score_transaction → rule engine set risk_score, risk_level, flagged
 retrieve_policy   → ChromaDB cari 3-5 snippet AML/KYC/SOP yang cocok
 generate_report   → Claude isi policy_references, actions, summary
 save_log          → catat ke investigation_logs
@@ -35,47 +37,50 @@ save_log          → catat ke investigation_logs
 JSON
 ```
 
-Graph-nya di `app/agents/fraud_agent.py`. Lima node, urutan tetap, satu
-cabang kondisional kalau transaksi tidak ditemukan.
+Graph didefinisikan di `app/agents/fraud_agent.py`. Lima node, urutan
+tetap, satu cabang kondisional jika transaksi tidak ditemukan.
 
-### Kenapa LLM tidak yang memutuskan flag
+### Kenapa LLM tidak memutuskan flag
 
-Saya pengen bagian "memutuskan"-nya bisa di-review per baris kode:
+Bagian yang memutuskan flag sengaja dipisah dari LLM agar bisa di-review
+per baris kode:
 
-- `risk_score`, `risk_level`, `flagged`, `review_required` dari
+- `risk_score`, `risk_level`, `flagged`, `review_required` berasal dari
   `app/tools/risk_scoring_tool.py`. Python murni, tanpa model, tanpa
   temperature.
-- `policy_references`, `recommended_actions`, `final_assessment` dari Claude
-  lewat `with_structured_output(LLMReportPart)` di
-  `app/tools/report_tool.py`. Pydantic schema-nya memang sengaja tidak punya
-  field yang bisa override scoring.
-- System prompt minta LLM ground setiap klaim ke snippet kebijakan yang
-  dikasih. Kalau tidak ada bukti policy, harus skip.
+- `policy_references`, `recommended_actions`, `final_assessment` berasal
+  dari Claude melalui `with_structured_output(LLMReportPart)` di
+  `app/tools/report_tool.py`. Pydantic schema dirancang tanpa field yang
+  bisa override scoring.
+- System prompt mewajibkan LLM melakukan grounding setiap klaim ke
+  snippet kebijakan yang tersedia. Klaim tanpa basis policy harus
+  di-skip.
 
-Input yang sama selalu ngeluarin flag yang sama. Tugas LLM cuma bikin
-laporannya enak dibaca.
+Input yang sama selalu menghasilkan flag yang sama. Tugas LLM hanya
+menyusun laporan yang readable.
 
 ### Risk scoring
 
-Dua belas rule, bobotnya saya kalibrasi setelah lihat distribusi dataset:
+Dua belas rule. Bobot dikalibrasi berdasarkan distribusi dataset:
 
-- `device_risk_score` dan `transaction_velocity_score` di data Kaggle ini
-  skalanya 0–100, bukan 0–1. Threshold pakai `>= 75`.
+- `device_risk_score` dan `transaction_velocity_score` di dataset Kaggle
+  ini berskala 0–100, bukan 0–1. Threshold menggunakan `>= 75`.
 - `login_attempts`, `failed_transactions_last_30d`, `geo_distance_km`,
-  `account_age_days`, rasio amount/balance: threshold pakai percentile (p75
-  atau p90).
-- `anomaly_score` satu-satunya feature yang korelasinya kuat ke `fraud_flag`
-  (~0.67). Dia dapat bobot dominan: `>= 0.75` tambah 40, `>= 0.50` tambah 20.
-  Feature lain cuma 5–15 masing-masing.
+  `account_age_days`, dan rasio amount/balance menggunakan threshold
+  berbasis percentile (p75 atau p90).
+- `anomaly_score` adalah satu-satunya feature dengan korelasi kuat ke
+  `fraud_flag` (~0.67), sehingga mendapat bobot dominan: `>= 0.75`
+  menambah 40, `>= 0.50` menambah 20. Feature lain hanya 5–15
+  masing-masing.
 
-Band tetap mengikuti brief: Low di bawah 40, Medium 40–69, High 70 ke atas.
+Band mengikuti brief: Low di bawah 40, Medium 40–69, High 70 ke atas.
 
 ### Hasil evaluasi
 
-Ada dua mesin scoring yang bisa di-toggle di halaman Evaluasi (`/evaluate`):
-**rule-based** (deterministik, 12 aturan) dan **ML classifier**
-(RandomForest, dilatih di feature yang sama plus dua kolom kategorikal
-yang tidak dipakai rule).
+Halaman Evaluasi (`/evaluate`) menyediakan dua mesin scoring yang dapat
+di-toggle: **rule-based** (deterministik, 12 aturan) dan **ML
+classifier** (RandomForest, dilatih pada feature yang sama plus dua
+kolom kategorikal yang tidak digunakan rule engine).
 
 Full-set, 10.000 baris:
 
@@ -88,24 +93,24 @@ F1              0.303           0.844
 ```
 
 Held-out test set (2.000 baris, 20% stratified split) untuk ML:
-F1 0.80, Recall 0.90, ROC-AUC 0.98 — masih kuat di data yang belum
+F1 0.80, Recall 0.90, ROC-AUC 0.98 — masih kuat pada data yang belum
 pernah dilihat model.
 
-Yang terjadi: rule engine bertahan di presisi tinggi karena threshold-nya
-konservatif, tapi recall terjepit karena cuma `anomaly_score` yang
-benar-benar punya signal. Model RandomForest belajar bahwa
-`payment_channel` dan `authentication_type` juga sedikit memberi
-informasi setelah feature utama habis, jadi recall melompat dari 0.19 ke
-0.96 dengan trade-off presisi turun 6 poin.
+Rule engine mempertahankan presisi tinggi karena threshold-nya
+konservatif, namun recall terbatas karena hanya `anomaly_score` yang
+memberi signal kuat. RandomForest menangkap bahwa `payment_channel` dan
+`authentication_type` masih memberi informasi residual setelah feature
+utama habis, sehingga recall naik dari 0.19 ke 0.96 dengan trade-off
+presisi turun 6 poin.
 
-Keduanya tetap tunduk ke aturan yang sama: **LLM tidak menyentuh
-keputusan flag**. Mau pakai rule atau ML, output `flagged` tetap
-deterministik dan bisa di-trace ke kode.
+Keduanya tunduk pada kontrak yang sama: **LLM tidak menyentuh keputusan
+flag**. Baik rule maupun ML, output `flagged` tetap deterministik dan
+dapat ditrace ke kode.
 
 ### Cara jalankan
 
-Butuh Python 3.12 dengan [uv](https://docs.astral.sh/uv/), Node 20+, dan
-Anthropic API key.
+Membutuhkan Python 3.12 dengan [uv](https://docs.astral.sh/uv/), Node
+20+, dan Anthropic API key.
 
 ```powershell
 # Backend
@@ -120,16 +125,17 @@ npm install
 npm run dev
 ```
 
-`scripts.bootstrap` jalan tiga step: load 10000 baris ke SQLite, ingest
-markdown ke ChromaDB (download ~80MB embedding model pertama kali), dan
-train RandomForest classifier (~10 detik). Idempotent — boleh dijalankan
-ulang.
+`scripts.bootstrap` menjalankan tiga step: load 10.000 baris ke SQLite,
+ingest markdown ke ChromaDB (download ~80MB embedding model pada run
+pertama), dan train RandomForest classifier (~10 detik). Idempotent.
+Aman dijalankan ulang.
 
 Buka <http://localhost:5173>. Swagger di <http://localhost:8000/docs>.
 
 ### Production build
 
-Saat dev, frontend pakai Vite proxy. Saat build production, set `VITE_API_BASE` ke URL backend:
+Saat development, frontend menggunakan Vite proxy. Untuk production
+build, set `VITE_API_BASE` ke URL backend:
 
 ```bash
 cd frontend
@@ -138,19 +144,20 @@ cp .env.example .env.local      # atau .env.production
 npm run build                   # output di frontend/dist/
 ```
 
-Deploy `frontend/dist/` ke static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages, dst).
+Deploy `frontend/dist/` ke static host (Vercel, Netlify, Cloudflare
+Pages, GitHub Pages, dsb).
 
 ### Contoh transaction ID
 
 | ID | Skenario |
 | --- | --- |
-| `1000028` | Risiko tinggi, memang fraud. Laporan lengkap dengan kutipan kebijakan. |
-| `1000205` | Risiko tinggi, ternyata bukan fraud. False positive. |
-| `1000015` | Risiko sedang, memang fraud. Masuk review queue, belum flagged. |
+| `1000028` | Risiko tinggi, fraud aktual. Laporan lengkap dengan kutipan kebijakan. |
+| `1000205` | Risiko tinggi, bukan fraud. False positive. |
+| `1000015` | Risiko sedang, fraud aktual. Masuk review queue, belum flagged. |
 | `1000001` | Risiko rendah, bukan fraud. Langsung clear. |
-| `1000033` | Risiko rendah, tapi ternyata fraud. Model kelewatan. |
+| `1000033` | Risiko rendah, fraud aktual. Tidak terdeteksi model. |
 
-### Pakai Docker
+### Menggunakan Docker
 
 ```powershell
 docker compose up --build
@@ -158,7 +165,7 @@ docker compose run --rm app uv run python -m app.database.load_dataset
 docker compose run --rm app uv run python -m app.rag.ingest_documents
 ```
 
-`./data` dan `./chroma_db` di-bind mount supaya state tidak hilang waktu
+`./data` dan `./chroma_db` di-bind mount agar state persist saat
 container restart.
 
 ### API
@@ -169,26 +176,29 @@ container restart.
 | `GET`  | `/transactions/{id}` | Data mentah transaksi |
 | `GET`  | `/transactions/suspicious/top?limit=N` | Top-N transaksi diurut + di-skor |
 | `POST` | `/investigate/{id}` | Jalankan full agent |
-| `POST` | `/evaluate?threshold=70&engine=rule\|ml` | Precision, recall, F1, confusion matrix for the chosen engine |
+| `POST` | `/evaluate?threshold=70&engine=rule\|ml` | Precision, recall, F1, confusion matrix untuk engine terpilih |
 
 ### Catatan frontend
 
-- **Design language**: Dossier — Swiss grid, ink black di kertas newsprint
-  (`#ecebe7`), Inter Tight extrabold untuk display, JetBrains Mono untuk
-  meta/label, satu accent orange `#ff5b1f` dipakai irit untuk pointer.
-  Tidak ada radius, tidak ada shadow. Border 1.5px solid hitam.
-- **Theme**: Tailwind v4 `@theme inline` dengan light default (paper) dan
-  dark sebagai inverted (paper terbalik). Class `.dark` di `<html>` ganti
-  CSS variable. Initial state di-set inline script di `index.html` biar
-  tidak ada flash.
-- **i18n**: hook kecil (`useT()`) + dictionary flat di `lib/i18n.ts`. Tidak
-  pakai `i18next`. English dan Indonesia, toggle persist ke localStorage.
-- **API state**: TanStack Query. Dev proxy di `vite.config.ts` forward
-  `/api/*` ke `localhost:8000`, jadi tidak ada CORS ribet.
-- **Tidak pakai component library**. Risk badge flat colored block, score
-  angka raksasa (168px) tanpa ring, tabel header hitam pekat dengan row
-  hover highlighter kuning, slider zone-marked, semua bikin sendiri pakai
-  Tailwind utility. Tidak ada shadcn, MUI, dst.
+- **Design language**: Dossier — Swiss grid, ink black pada kertas
+  newsprint (`#ecebe7`), Inter Tight extrabold untuk display, JetBrains
+  Mono untuk meta/label, satu accent orange `#ff5b1f` digunakan terbatas
+  sebagai pointer. Tanpa radius, tanpa shadow. Border 1.5px solid hitam.
+- **Theme**: Tailwind v4 `@theme inline` dengan light sebagai default
+  (paper) dan dark sebagai variant inverted. Class `.dark` pada `<html>`
+  menukar CSS variable. Initial state diterapkan inline script di
+  `index.html` untuk mencegah flash.
+- **i18n**: hook ringan (`useT()`) plus dictionary flat di
+  `lib/i18n.ts`. Tidak menggunakan `i18next`. Mendukung English dan
+  Indonesia, toggle persist ke localStorage.
+- **API state**: TanStack Query. Dev proxy di `vite.config.ts`
+  meneruskan `/api/*` ke `localhost:8000`, sehingga tidak perlu setup
+  CORS.
+- **Tanpa component library**. Risk badge berupa flat colored block,
+  score ditampilkan sebagai angka 168px tanpa ring, tabel dengan header
+  hitam pekat dan row hover highlighter kuning, slider dengan risk-zone
+  marker — semua dibangun manual menggunakan Tailwind utility. Tidak
+  ada shadcn, MUI, atau sejenisnya.
 
 ### Test
 
@@ -196,10 +206,12 @@ container restart.
 uv run pytest -v
 ```
 
-30 test backend, semua pass dalam ~10 detik. LLM di-mock di
-`tests/test_api.py` jadi suite jalan offline dan tidak makan biaya. Frontend
-ada baseline test (utils, i18n, RiskBadge, InvestigateForm) tapi belum
-cover semua page.
+40 test backend, semua pass dalam ~12 detik. LLM di-mock di
+`tests/test_api.py` sehingga suite berjalan offline tanpa konsumsi API
+credit. `tests/test_ml_classifier.py` menggunakan fixture untuk melatih
+RandomForest kecil di `tmp_path`, jadi tidak bergantung pada artifact
+production. Frontend memiliki baseline test (utils, i18n, RiskBadge,
+InvestigateForm) namun belum mencakup semua page.
 
 ### Struktur proyek
 
@@ -208,7 +220,7 @@ app/
   agents/fraud_agent.py         workflow LangGraph
   database/                     SQLite, schema, loader
   rag/                          ChromaDB ingest + retriever
-  tools/                        sql, risk_scoring, rag, report
+  tools/                        sql, risk_scoring, rag, report, ml_classifier
   schemas/response_schema.py    Pydantic models
   evaluation.py                 metrik + CLI
   config.py                     pydantic-settings
@@ -221,29 +233,29 @@ tests/                          pytest
 
 ### Belum ada / next
 
-Auth belum ada, jadi `investigation_logs` belum bisa beneran dipakai sebagai
-audit trail. ChromaDB masih in-process, sekali instance saja — Qdrant atau
-pgvector kalau mau scale. Output LLM masih English walaupun UI Indonesia
-karena prompt-nya English, belum saya wiring bahasanya. Dataset Kaggle juga
-artificial banget, jadi cerita kualitas RAG-nya akan beda kalau pakai
-dokumen kebijakan asli.
+Auth belum ada, sehingga `investigation_logs` belum berfungsi sebagai
+audit trail yang sesungguhnya. ChromaDB masih in-process dengan
+single-instance — Qdrant atau pgvector untuk kebutuhan scale. Output
+LLM masih English meskipun UI di-set ke Indonesia karena prompt belum
+di-wire ke locale. Dataset Kaggle bersifat sintetis, sehingga
+karakteristik RAG akan berbeda pada dokumen kebijakan riil.
 
 ---
 
 ## 🇬🇧 English
 
-A fraud investigation tool for banking transactions. Give it a transaction
-ID; the system runs rule-based scoring, pulls relevant policy paragraphs
-from internal documents via RAG, and Claude writes the investigation note.
-Output is JSON.
+A fraud investigation tool for banking transactions. Given a transaction
+ID, the system runs rule-based scoring, retrieves relevant policy
+paragraphs from internal documents via RAG, then Claude composes the
+investigation note. Output is JSON.
 
-The point is **separation of responsibility**: the part that decides "fraud
-or not" stays in Python. The LLM only writes prose.
+The architectural premise: **separation of responsibility**. The part
+that decides "fraud or not" stays in Python. The LLM only writes prose.
 
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
 Frontend    React 18, Vite, TypeScript, Tailwind v4
-Tests       pytest (30+ backend), vitest (baseline frontend)
+Tests       pytest (40 backend), vitest (21 frontend)
 ```
 
 ### How it works
@@ -262,46 +274,49 @@ save_log          → insert into investigation_logs
 JSON
 ```
 
-The graph lives in `app/agents/fraud_agent.py`. Five nodes, fixed order,
-one conditional branch when the transaction is missing.
+The graph is defined in `app/agents/fraud_agent.py`. Five nodes, fixed
+order, one conditional branch when the transaction is missing.
 
 ### Why the LLM doesn't pick the flag
 
-I wanted the deciding part of the system reviewable line by line:
+The deciding part of the system is deliberately separated from the LLM
+so it can be reviewed line by line:
 
 - `risk_score`, `risk_level`, `flagged`, `review_required` come from
-  `app/tools/risk_scoring_tool.py`. Plain Python, no model, no temperature.
-- `policy_references`, `recommended_actions`, `final_assessment` come from
-  Claude via `with_structured_output(LLMReportPart)` in
-  `app/tools/report_tool.py`. The Pydantic schema simply has no field that
-  could override scoring.
-- The system prompt requires the LLM to ground every claim in the provided
-  policy snippets. Anything it cannot ground, it skips.
+  `app/tools/risk_scoring_tool.py`. Plain Python, no model, no
+  temperature.
+- `policy_references`, `recommended_actions`, `final_assessment` come
+  from Claude via `with_structured_output(LLMReportPart)` in
+  `app/tools/report_tool.py`. The Pydantic schema is designed without
+  any field that could override scoring.
+- The system prompt requires the LLM to ground every claim in the
+  provided policy snippets. Claims without a policy basis must be
+  skipped.
 
-Same input always produces the same flag. The LLM's job is to make the
-report readable.
+The same input always produces the same flag. The LLM's job is limited
+to composing a readable report.
 
 ### Risk scoring
 
-Twelve rules, weights calibrated after looking at the data distribution:
+Twelve rules. Weights calibrated against the dataset distribution:
 
 - `device_risk_score` and `transaction_velocity_score` in this Kaggle
   dataset are 0–100, not 0–1. Threshold is `>= 75`.
 - `login_attempts`, `failed_transactions_last_30d`, `geo_distance_km`,
-  `account_age_days`, amount/balance ratio: percentile thresholds (p75 or
-  p90).
+  `account_age_days`, and the amount/balance ratio use percentile-based
+  thresholds (p75 or p90).
 - `anomaly_score` is the only feature with meaningful correlation to
-  `fraud_flag` (~0.67). It carries the dominant weight: `>= 0.75` adds 40,
-  `>= 0.50` adds 20. Other features max out at 5–15 each.
+  `fraud_flag` (~0.67), so it carries the dominant weight: `>= 0.75`
+  adds 40, `>= 0.50` adds 20. Other features cap at 5–15 each.
 
-Bands stay as the brief intended: Low under 40, Medium 40–69, High 70+.
+Bands follow the brief: Low under 40, Medium 40–69, High 70+.
 
 ### Evaluation
 
-The Evaluation page (`/evaluate`) toggles between two scoring engines:
-**rule-based** (deterministic, 12 hand-written rules) and **ML
-classifier** (RandomForest trained on the same features plus the two
-categorical columns the rule engine ignores).
+The Evaluation page (`/evaluate`) exposes two scoring engines that can
+be toggled: **rule-based** (deterministic, 12 hand-written rules) and
+**ML classifier** (RandomForest, trained on the same features plus the
+two categorical columns the rule engine ignores).
 
 Full-set, 10,000 rows:
 
@@ -316,21 +331,21 @@ F1              0.303           0.844
 Held-out test set (2,000 rows, 20% stratified split) for the ML model:
 F1 0.80, Recall 0.90, ROC-AUC 0.98 — still strong on unseen data.
 
-What's happening: the rule engine holds high precision because its
-thresholds are conservative, but recall is bounded — only `anomaly_score`
-carries real signal in this dataset. RandomForest learns that
-`payment_channel` and `authentication_type` carry residual information
-once the dominant feature is exhausted, so recall jumps from 0.19 to 0.96
-at the cost of 6 precision points.
+The rule engine maintains high precision because its thresholds are
+conservative, but recall is bounded since only `anomaly_score` carries
+strong signal in this dataset. RandomForest picks up residual
+information from `payment_channel` and `authentication_type` once the
+dominant feature is exhausted, lifting recall from 0.19 to 0.96 at the
+cost of 6 precision points.
 
 Both engines obey the same contract: **the LLM does not touch the flag
-decision**. Whether you use rule or ML, `flagged` is deterministic and
-traceable back to code.
+decision**. Whether rule or ML is used, `flagged` remains deterministic
+and traceable to code.
 
 ### Run it
 
-You need Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 20+, and
-an Anthropic API key.
+Requires Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 20+,
+and an Anthropic API key.
 
 ```powershell
 # Backend
@@ -347,14 +362,15 @@ npm run dev
 
 `scripts.bootstrap` runs three steps: load 10,000 rows into SQLite,
 ingest markdown into ChromaDB (downloads ~80MB embedding model on first
-run), and train a RandomForest classifier (~10 seconds). Idempotent —
-safe to re-run.
+run), and train a RandomForest classifier (~10 seconds). Idempotent.
+Safe to re-run.
 
 Open <http://localhost:5173>. Swagger at <http://localhost:8000/docs>.
 
 ### Production build
 
-In dev the frontend uses the Vite proxy. For a production build, set `VITE_API_BASE` to the backend URL:
+In development the frontend uses the Vite proxy. For a production
+build, set `VITE_API_BASE` to the backend URL:
 
 ```bash
 cd frontend
@@ -363,17 +379,18 @@ cp .env.example .env.local      # or .env.production
 npm run build                   # output in frontend/dist/
 ```
 
-Deploy `frontend/dist/` to any static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages, etc.).
+Deploy `frontend/dist/` to any static host (Vercel, Netlify, Cloudflare
+Pages, GitHub Pages, etc).
 
 ### Sample transaction IDs
 
-| ID | What it shows |
+| ID | Scenario |
 | --- | --- |
-| `1000028` | High risk, actually fraud. Full report with policy citations. |
+| `1000028` | High risk, actual fraud. Full report with policy citations. |
 | `1000205` | High risk, not fraud. A false positive. |
-| `1000015` | Medium risk, actually fraud. Goes to review queue, not flagged. |
+| `1000015` | Medium risk, actual fraud. Routed to review queue, not flagged. |
 | `1000001` | Low risk, not fraud. Cleared. |
-| `1000033` | Low risk, actually fraud. The model misses this one. |
+| `1000033` | Low risk, actual fraud. The model misses it. |
 
 ### With Docker
 
@@ -383,8 +400,8 @@ docker compose run --rm app uv run python -m app.database.load_dataset
 docker compose run --rm app uv run python -m app.rag.ingest_documents
 ```
 
-`./data` and `./chroma_db` are bind-mounted so state survives container
-restarts.
+`./data` and `./chroma_db` are bind-mounted so state persists across
+container restarts.
 
 ### API
 
@@ -398,20 +415,21 @@ restarts.
 
 ### Frontend notes
 
-- **Design language**: Dossier — Swiss grid, ink black on newsprint paper
-  (`#ecebe7`), Inter Tight extrabold for display, JetBrains Mono for
-  meta/labels, a single orange accent `#ff5b1f` used sparingly as a
+- **Design language**: Dossier — Swiss grid, ink black on newsprint
+  paper (`#ecebe7`), Inter Tight extrabold for display, JetBrains Mono
+  for meta/labels, a single orange accent `#ff5b1f` used sparingly as a
   pointer. No radius, no shadow. 1.5px solid black borders throughout.
-- **Theme**: Tailwind v4 `@theme inline` with light as the default (paper)
-  and dark as an inverted variant. The `.dark` class on `<html>` swaps CSS
-  variables. Initial state is applied by an inline script in `index.html`
-  to prevent flash.
-- **i18n**: a small `useT()` hook plus a flat dictionary in `lib/i18n.ts`.
-  No `i18next`. English and Indonesian, toggle persists to localStorage.
+- **Theme**: Tailwind v4 `@theme inline` with light as the default
+  (paper) and dark as an inverted variant. The `.dark` class on `<html>`
+  swaps CSS variables. Initial state is applied by an inline script in
+  `index.html` to prevent flash.
+- **i18n**: a small `useT()` hook plus a flat dictionary in
+  `lib/i18n.ts`. No `i18next`. English and Indonesian, toggle persists
+  to localStorage.
 - **API state**: TanStack Query. The dev proxy in `vite.config.ts`
-  forwards `/api/*` to `localhost:8000`, so no CORS dance.
-- **No component library**. Risk badge as a flat colored block, score as a
-  giant 168px number (no ring), tables with solid black headers and
+  forwards `/api/*` to `localhost:8000`, so no CORS setup is needed.
+- **No component library**. Risk badge as a flat colored block, score as
+  a 168px number (no ring), tables with solid black headers and
   highlighter-yellow row hover, slider with risk-zone markers — all
   hand-built with Tailwind utilities. No shadcn, no MUI.
 
@@ -421,9 +439,12 @@ restarts.
 uv run pytest -v
 ```
 
-30 backend tests, ~10 seconds. The LLM is mocked in `tests/test_api.py` so
-the suite runs offline and costs nothing. Frontend has baseline tests
-(utils, i18n, RiskBadge, InvestigateForm) but not full coverage yet.
+40 backend tests, ~12 seconds. The LLM is mocked in `tests/test_api.py`
+so the suite runs offline and costs nothing.
+`tests/test_ml_classifier.py` uses a fixture that trains a tiny
+RandomForest in `tmp_path`, so the tests do not depend on the
+production artifact. Frontend has baseline tests (utils, i18n,
+RiskBadge, InvestigateForm) but does not yet cover every page.
 
 ### Project layout
 
@@ -432,7 +453,7 @@ app/
   agents/fraud_agent.py         LangGraph workflow
   database/                     SQLite, schema, loader
   rag/                          ChromaDB ingest + retriever
-  tools/                        sql, risk_scoring, rag, report
+  tools/                        sql, risk_scoring, rag, report, ml_classifier
   schemas/response_schema.py    Pydantic models
   evaluation.py                 Metrics + CLI
   config.py                     pydantic-settings
@@ -445,12 +466,12 @@ tests/                          pytest
 
 ### What's missing
 
-No auth yet, so `investigation_logs` doesn't really count as an audit
-trail. ChromaDB still in-process and single-instance — Qdrant or pgvector
-if you want to scale. LLM output is English even when the UI is set to
-Indonesian; wiring the language through to the prompt is something I
-haven't gotten around to. And the dataset is Kaggle, so the RAG story is
-artificial until you swap in real policy docs.
+No auth yet, so `investigation_logs` does not function as a real audit
+trail. ChromaDB is still in-process and single-instance — Qdrant or
+pgvector for any scale beyond this. The LLM output is English even when
+the UI is set to Indonesian; the locale is not yet wired through to the
+prompt. And the dataset is Kaggle, so the RAG narrative is synthetic
+until real policy documents are swapped in.
 
 ---
 
