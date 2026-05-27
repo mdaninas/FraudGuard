@@ -160,16 +160,22 @@ container restart.
 
 ### Catatan frontend
 
-- **Theme**: Tailwind v4 `@theme inline` dengan dua palet (light default).
-  Class `.dark` di `<html>` ganti CSS variable. Initial state di-set inline
-  script di `index.html` biar tidak ada flash.
+- **Design language**: Dossier — Swiss grid, ink black di kertas newsprint
+  (`#ecebe7`), Inter Tight extrabold untuk display, JetBrains Mono untuk
+  meta/label, satu accent orange `#ff5b1f` dipakai irit untuk pointer.
+  Tidak ada radius, tidak ada shadow. Border 1.5px solid hitam.
+- **Theme**: Tailwind v4 `@theme inline` dengan light default (paper) dan
+  dark sebagai inverted (paper terbalik). Class `.dark` di `<html>` ganti
+  CSS variable. Initial state di-set inline script di `index.html` biar
+  tidak ada flash.
 - **i18n**: hook kecil (`useT()`) + dictionary flat di `lib/i18n.ts`. Tidak
-  pakai `i18next`. English dan Indonesia.
+  pakai `i18next`. English dan Indonesia, toggle persist ke localStorage.
 - **API state**: TanStack Query. Dev proxy di `vite.config.ts` forward
   `/api/*` ke `localhost:8000`, jadi tidak ada CORS ribet.
-- **Tidak pakai component library**. Risk badge, score ring, anomaly bar,
-  tabel, card semua bikin sendiri pakai Tailwind utility. Tidak ada shadcn,
-  MUI, dst.
+- **Tidak pakai component library**. Risk badge flat colored block, score
+  angka raksasa (168px) tanpa ring, tabel header hitam pekat dengan row
+  hover highlighter kuning, slider zone-marked, semua bikin sendiri pakai
+  Tailwind utility. Tidak ada shadcn, MUI, dst.
 
 ### Test
 
@@ -366,15 +372,22 @@ restarts.
 
 ### Frontend notes
 
-- **Theme**: Tailwind v4 `@theme inline` with two palettes (light is
-  default). The `.dark` class on `<html>` swaps CSS variables. Initial
-  state is applied by an inline script in `index.html` to prevent flash.
+- **Design language**: Dossier — Swiss grid, ink black on newsprint paper
+  (`#ecebe7`), Inter Tight extrabold for display, JetBrains Mono for
+  meta/labels, a single orange accent `#ff5b1f` used sparingly as a
+  pointer. No radius, no shadow. 1.5px solid black borders throughout.
+- **Theme**: Tailwind v4 `@theme inline` with light as the default (paper)
+  and dark as an inverted variant. The `.dark` class on `<html>` swaps CSS
+  variables. Initial state is applied by an inline script in `index.html`
+  to prevent flash.
 - **i18n**: a small `useT()` hook plus a flat dictionary in `lib/i18n.ts`.
-  No `i18next`. English and Indonesian.
+  No `i18next`. English and Indonesian, toggle persists to localStorage.
 - **API state**: TanStack Query. The dev proxy in `vite.config.ts`
   forwards `/api/*` to `localhost:8000`, so no CORS dance.
-- **No component library**. Risk badges, score ring, anomaly bars, table,
-  cards: all hand-built with Tailwind utilities. No shadcn, no MUI.
+- **No component library**. Risk badge as a flat colored block, score as a
+  giant 168px number (no ring), tables with solid black headers and
+  highlighter-yellow row hover, slider with risk-zone markers — all
+  hand-built with Tailwind utilities. No shadcn, no MUI.
 
 ### Tests
 

@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Tight", "Helvetica Neue", system-ui, sans-serif;
+  --font-display: "Inter Tight", "Helvetica Neue", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-base: var(--bg-base);
@@ -10,14 +11,17 @@
   --color-card: var(--bg-card);
   --color-border: var(--bg-border);
   --color-border-bright: var(--bg-border-bright);
+  --color-border-muted: var(--bg-border-muted);
 
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
 
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-bright: var(--accent-bright);
+  --color-highlight: var(--highlight);
 
   --color-risk-low: var(--risk-low);
   --color-risk-low-soft: var(--risk-low-soft);
@@ -27,54 +31,62 @@
   --color-risk-high-soft: var(--risk-high-soft);
 }
 
+/* Dossier light — newsprint paper, ink black, orange highlighter */
 :root {
-  --bg-base: #fafafa;
+  --bg-base: #ecebe7;
   --bg-surface: #ffffff;
-  --bg-elevated: #f4f4f5;
+  --bg-elevated: #ffffff;
   --bg-card: #ffffff;
-  --bg-border: #e4e4e7;
-  --bg-border-bright: #d4d4d8;
+  --bg-border: #000000;
+  --bg-border-bright: #000000;
+  --bg-border-muted: #b8b8b3;
 
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text-primary: #000000;
+  --text-secondary: #3d3d3d;
+  --text-muted: #6e6e6e;
+  --text-faint: #a0a0a0;
 
-  --accent: #0e7490;
-  --accent-soft: rgba(14, 116, 144, 0.08);
-  --accent-bright: #0891b2;
+  --accent: #ff5b1f;
+  --accent-soft: rgba(255, 91, 31, 0.10);
+  --accent-bright: #e64a14;
+  --highlight: #fff2a8;
 
-  --risk-low: #047857;
-  --risk-low-soft: rgba(4, 120, 87, 0.08);
-  --risk-medium: #b45309;
-  --risk-medium-soft: rgba(180, 83, 9, 0.08);
-  --risk-high: #b91c1c;
-  --risk-high-soft: rgba(185, 28, 28, 0.08);
+  --risk-low: #1a7a3e;
+  --risk-low-soft: rgba(26, 122, 62, 0.10);
+  --risk-medium: #b8580f;
+  --risk-medium-soft: rgba(184, 88, 15, 0.10);
+  --risk-high: #c91414;
+  --risk-high-soft: rgba(201, 20, 20, 0.10);
 
   color-scheme: light;
 }
 
+/* Dossier dark — inverted: black paper, ink off-white, same orange */
 .dark {
-  --bg-base: #0a0a0b;
-  --bg-surface: #111114;
-  --bg-elevated: #18181c;
-  --bg-card: #1d1d22;
-  --bg-border: #27272d;
-  --bg-border-bright: #36363f;
+  --bg-base: #0a0a0a;
+  --bg-surface: #161616;
+  --bg-elevated: #1f1f1f;
+  --bg-card: #161616;
+  --bg-border: #ecebe7;
+  --bg-border-bright: #ffffff;
+  --bg-border-muted: #444440;
 
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-primary: #ecebe7;
+  --text-secondary: #b8b8b3;
+  --text-muted: #8a8a85;
+  --text-faint: #5a5a55;
 
-  --accent: #06b6d4;
-  --accent-soft: rgba(6, 182, 212, 0.14);
-  --accent-bright: #22d3ee;
+  --accent: #ff7a4a;
+  --accent-soft: rgba(255, 122, 74, 0.15);
+  --accent-bright: #ff5b1f;
+  --highlight: rgba(255, 242, 168, 0.22);
 
-  --risk-low: #34d399;
-  --risk-low-soft: rgba(52, 211, 153, 0.12);
-  --risk-medium: #fbbf24;
-  --risk-medium-soft: rgba(251, 191, 36, 0.12);
-  --risk-high: #f87171;
-  --risk-high-soft: rgba(248, 113, 113, 0.12);
+  --risk-low: #3ec27a;
+  --risk-low-soft: rgba(62, 194, 122, 0.15);
+  --risk-medium: #f5b400;
+  --risk-medium-soft: rgba(245, 180, 0, 0.15);
+  --risk-high: #ff5252;
+  --risk-high-soft: rgba(255, 82, 82, 0.15);
 
   color-scheme: dark;
 }
@@ -87,19 +99,20 @@
     background: var(--bg-base);
     color: var(--text-primary);
     font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
   }
 
-  ::selection { background: var(--accent-soft); color: var(--accent); }
-  *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--highlight); color: var(--text-primary); }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb {
-    background: var(--bg-border);
-    border-radius: 5px;
-    border: 2px solid var(--bg-base);
-  }
-  ::-webkit-scrollbar-thumb:hover { background: var(--bg-border-bright); }
+  ::-webkit-scrollbar-thumb { background: var(--bg-border-muted); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 }
 
 @keyframes shimmer {
@@ -114,8 +127,50 @@
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in oklab, var(--text-primary) 4%, transparent),
+    color-mix(in oklab, var(--text-primary) 5%, transparent),
     transparent
   );
   animation: shimmer 1.6s infinite;
+}
+
+/* Dossier hairline — 0.5px rule between table rows / list items */
+.dossier-hairline {
+  background-image: linear-gradient(to bottom, var(--bg-border-muted), var(--bg-border-muted));
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: bottom;
+}
+
+/* Slider thumb — square, ink, no radius */
+input[type="range"].dossier-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+input[type="range"].dossier-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  background: var(--text-primary);
+}
+input[type="range"].dossier-slider::-moz-range-track {
+  height: 6px;
+  background: var(--text-primary);
+}
+input[type="range"].dossier-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--text-primary);
+  border: 2px solid var(--bg-base);
+  box-shadow: 0 0 0 2px var(--text-primary);
+  cursor: pointer;
+  margin-top: -6px;
+}
+input[type="range"].dossier-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--text-primary);
+  border: 2px solid var(--bg-base);
+  box-shadow: 0 0 0 2px var(--text-primary);
+  cursor: pointer;
 }

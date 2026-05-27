@@ -5,7 +5,6 @@ import type { TKey } from '../lib/i18n'
 
 interface Props {
   level: RiskLevel
-  flagged?: boolean
   className?: string
 }
 
@@ -15,21 +14,19 @@ const LEVEL_KEY: Record<RiskLevel, TKey> = {
   High: 'risk.high',
 }
 
-export function RiskBadge({ level, flagged, className }: Props) {
+// Dossier-style: flat colored block, mono uppercase, no radius.
+export function RiskBadge({ level, className }: Props) {
   const t = useT()
   const c = riskColor(level)
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em]',
-        c.bg,
-        c.border,
-        c.text,
+        'inline-flex items-center px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white',
+        c.bgSolid,
         className,
       )}
     >
-      <span className={cn('size-1.5 rounded-full bg-current', flagged && 'animate-pulse')} />
       {t(LEVEL_KEY[level])} {t('risk.suffix')}
     </span>
   )

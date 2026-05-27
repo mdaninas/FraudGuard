@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query'
-import { AlertCircle, FileSearch, Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -35,15 +34,16 @@ export function InvestigatePage() {
   }, [searchParams])
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-text-muted">
-          {t('investigate.section')}
-        </span>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-[34px]">
-          {t('investigate.title')}
+    <div className="space-y-10">
+      {/* Page header */}
+      <div>
+        <div className="font-mono text-[11px] tracking-[0.18em] uppercase text-text-primary mb-3">
+          01 / NEW INVESTIGATION
+        </div>
+        <h1 className="font-display text-[44px] sm:text-[56px] lg:text-[68px] font-extrabold -tracking-[0.04em] leading-[0.95] max-w-3xl text-balance">
+          {t('investigate.title')}.
         </h1>
-        <p className="max-w-2xl text-[15px] text-text-secondary">
+        <p className="mt-4 max-w-2xl text-[15px] text-text-secondary leading-[1.5]">
           {t('investigate.description')}
         </p>
       </div>
@@ -57,7 +57,9 @@ export function InvestigatePage() {
       {mutation.isPending && <LoadingState id={lastQueried} />}
       {mutation.isError && <ErrorState error={mutation.error} id={lastQueried} />}
       {mutation.isSuccess && !mutation.isPending && (
-        <InvestigationReport report={mutation.data} />
+        <div className="border-t-[1.5px] border-text-primary pt-8">
+          <InvestigationReport report={mutation.data} />
+        </div>
       )}
       {!mutation.isPending && !mutation.data && !mutation.error && <EmptyState />}
     </div>
@@ -67,32 +69,48 @@ export function InvestigatePage() {
 function EmptyState() {
   const t = useT()
   return (
-    <div className="rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center">
-      <div className="mx-auto grid size-10 place-items-center rounded-md border border-border bg-base text-text-muted">
-        <FileSearch className="size-4" />
+    <div className="border-t-[1.5px] border-text-primary pt-6">
+      <div className="font-mono text-[10px] tracking-[0.16em] uppercase text-text-muted">
+        {t('investigate.standby')}
       </div>
-      <p className="mt-3 text-sm text-text-secondary">{t('investigate.empty')}</p>
+      <p className="mt-2 text-[14px] text-text-secondary">{t('investigate.empty')}</p>
     </div>
   )
 }
 
 function LoadingState({ id }: { id: string | null }) {
   const t = useT()
+  const steps = [
+    t('investigate.step.lookup'),
+    t('investigate.step.score'),
+    t('investigate.step.retrieve'),
+    t('investigate.step.generate'),
+    t('investigate.step.compose'),
+  ]
   return (
-    <div className="rounded-lg border border-border bg-surface p-6 animate-shimmer">
-      <div className="flex items-center gap-3 text-sm text-text-secondary">
-        <Loader2 className="size-4 animate-spin text-accent" />
-        <span>
-          {t('investigate.loadingPrefix')}{' '}
-          <span className="font-mono text-accent">{id ?? '...'}</span>{' '}
-          {t('investigate.loadingSuffix')}
-        </span>
+    <div className="border-t-[1.5px] border-text-primary pt-6 animate-shimmer">
+      <div className="font-mono text-[10px] tracking-[0.16em] uppercase text-text-muted mb-4">
+        {t('investigate.loadingPrefix')}{' '}
+        <span className="text-accent">{id ?? '—'}</span>
       </div>
-      <div className="mt-5 grid gap-2.5">
-        <div className="h-2.5 w-2/3 rounded-full bg-elevated" />
-        <div className="h-2.5 w-5/6 rounded-full bg-elevated" />
-        <div className="h-2.5 w-1/2 rounded-full bg-elevated" />
-      </div>
+      <ol className="space-y-0">
+        {steps.map((label, i) => (
+          <li
+            key={label}
+            className="flex items-center gap-4 py-2.5 border-b border-border-muted last:border-b-0"
+          >
+            <span className="font-mono text-[10px] text-text-muted w-7">
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <span
+              className={`size-3.5 border-[1.5px] border-text-primary shrink-0 ${
+                i < 2 ? 'bg-text-primary' : i === 2 ? 'bg-accent' : 'bg-transparent'
+              }`}
+            />
+            <span className="text-[13.5px]">{label}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
@@ -101,20 +119,25 @@ function ErrorState({ error, id }: { error: ApiError; id: string | null }) {
   const t = useT()
   const isNotFound = error.status === 404
   return (
-    <div className="rounded-lg border border-risk-high/40 bg-risk-high-soft p-5">
-      <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 size-5 shrink-0 text-risk-high" />
-        <div>
-          <p className="text-sm font-semibold text-risk-high">
-            {isNotFound ? t('investigate.errorNotFound') : t('investigate.errorGeneric')}
-          </p>
-          <p className="mt-1 text-sm text-text-secondary">
-            {isNotFound
-              ? `${t('investigate.errorNotFoundDetail')} ${id ?? ''}.`
-              : error.message}
-          </p>
-        </div>
+    <div className="border-t-[1.5px] border-risk-high pt-4">
+      <div className="font-mono text-[11px] tracking-[0.18em] uppercase text-risk-high mb-3">
+        ERROR {error.status || '???'} / {isNotFound ? 'TXN NOT FOUND' : 'INVESTIGATION FAILED'}
       </div>
+      <h2 className="font-display text-[28px] sm:text-[36px] font-extrabold -tracking-[0.035em] leading-[1.0] max-w-2xl text-balance">
+        {isNotFound ? (
+          <>
+            {t('investigate.errorNotFound')}{' '}
+            <span className="bg-risk-high text-white px-2">{id ?? '?'}</span>.
+          </>
+        ) : (
+          t('investigate.errorGeneric')
+        )}
+      </h2>
+      <p className="mt-3 text-[14px] text-text-secondary max-w-2xl">
+        {isNotFound
+          ? `${t('investigate.errorNotFoundDetail')} ${id ?? ''}.`
+          : error.message}
+      </p>
     </div>
   )
 }

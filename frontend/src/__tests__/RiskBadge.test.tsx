@@ -20,15 +20,18 @@ describe('RiskBadge', () => {
     expect(screen.getByText(/High/)).toBeInTheDocument()
   })
 
-  it('adds animate-pulse class when flagged', () => {
-    const { container } = renderWithProviders(<RiskBadge level="High" flagged />)
-    const dot = container.querySelector('.animate-pulse')
-    expect(dot).not.toBeNull()
+  it('applies the level-specific solid background class', () => {
+    const { container: high } = renderWithProviders(<RiskBadge level="High" />)
+    expect(high.querySelector('.bg-risk-high')).not.toBeNull()
+
+    const { container: low } = renderWithProviders(<RiskBadge level="Low" />)
+    expect(low.querySelector('.bg-risk-low')).not.toBeNull()
   })
 
-  it('does not add animate-pulse when not flagged', () => {
-    const { container } = renderWithProviders(<RiskBadge level="Low" />)
-    const dot = container.querySelector('.animate-pulse')
-    expect(dot).toBeNull()
+  it('accepts a custom className', () => {
+    const { container } = renderWithProviders(
+      <RiskBadge level="Medium" className="custom-class" />,
+    )
+    expect(container.querySelector('.custom-class')).not.toBeNull()
   })
 })

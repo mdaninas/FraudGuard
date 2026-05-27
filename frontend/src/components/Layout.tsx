@@ -1,4 +1,3 @@
-import { Activity, BarChart3, History, ShieldCheck } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { useT } from '../providers/AppProviders'
@@ -6,51 +5,52 @@ import { cn } from '../lib/utils'
 import { LanguageToggle } from './LanguageToggle'
 import { ThemeToggle } from './ThemeToggle'
 
+const NAV_ITEMS = [
+  { to: '/', key: 'nav.investigate', short: 'INVESTIGATE' },
+  { to: '/suspicious', key: 'nav.watchlist', short: 'WATCHLIST' },
+  { to: '/evaluate', key: 'nav.evaluation', short: 'EVALUATION' },
+  { to: '/history', key: 'nav.history', short: 'HISTORY' },
+] as const
+
+function today(): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 export function Layout() {
   const t = useT()
 
-  const navItems = [
-    { to: '/', label: t('nav.investigate'), icon: ShieldCheck },
-    { to: '/suspicious', label: t('nav.watchlist'), icon: Activity },
-    { to: '/evaluate', label: t('nav.evaluation'), icon: BarChart3 },
-    { to: '/history', label: t('nav.history'), icon: History },
-  ]
-
   return (
-    <div className="min-h-full bg-base">
-      <header className="border-b border-border bg-base/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
-          <NavLink to="/" className="flex items-center gap-2.5">
-            <div className="grid size-9 place-items-center rounded-md border border-border bg-elevated text-accent">
-              <ShieldCheck className="size-4.5" strokeWidth={2.25} />
-            </div>
-            <div className="flex flex-col leading-tight">
-              <span className="text-[15px] font-semibold tracking-tight text-text-primary">
-                FraudGuard
-              </span>
-              <span className="text-[11px] uppercase tracking-[0.16em] text-text-muted">
-                {t('layout.tagline')}
-              </span>
-            </div>
+    <div className="flex min-h-full flex-col bg-base">
+      {/* Masthead — black bar, mono nav, orange accent dot on logo */}
+      <header className="bg-text-primary text-base">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-8 py-3.5">
+          <NavLink to="/" className="flex items-baseline gap-5 min-w-0">
+            <span className="font-display text-[22px] font-extrabold -tracking-[0.02em] whitespace-nowrap">
+              FRAUDGUARD<span className="text-accent">.</span>
+            </span>
           </NavLink>
 
-          <nav className="flex items-center gap-0.5 rounded-md border border-border bg-surface p-1">
-            {navItems.map(({ to, label, icon: Icon }) => (
+          <nav className="hidden md:flex items-center gap-5 font-mono text-[11px] tracking-[0.14em]">
+            {NAV_ITEMS.map(({ to, short }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-elevated text-text-primary'
-                      : 'text-text-secondary hover:text-text-primary',
+                    'whitespace-nowrap transition-opacity',
+                    isActive ? 'text-accent font-bold' : 'opacity-80 hover:opacity-100',
                   )
                 }
               >
-                <Icon className="size-4" strokeWidth={2} />
-                <span className="hidden sm:inline">{label}</span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && <span className="mr-1">→</span>}
+                    {short}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -60,16 +60,33 @@ export function Layout() {
             <ThemeToggle />
           </div>
         </div>
+
+        {/* Mobile nav row */}
+        <nav className="flex md:hidden border-t border-base/20 font-mono text-[10px] tracking-[0.14em]">
+          {NAV_ITEMS.map(({ to, short }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                cn('flex-1 text-center py-2', isActive ? 'text-accent font-bold' : 'opacity-80')
+              }
+            >
+              {short}
+            </NavLink>
+          ))}
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-10">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-8 py-8">
         <Outlet />
       </main>
 
-      <footer className="border-t border-border bg-base">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 text-xs text-text-muted">
+      {/* Footer — black bar, mono uppercase */}
+      <footer className="bg-text-primary text-base">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-8 py-2 font-mono text-[10px] tracking-[0.16em]">
           <span>{t('layout.footer')}</span>
-          <span className="font-mono">v0.1.0</span>
+          <span className="font-mono opacity-70">{today()}</span>
         </div>
       </footer>
     </div>

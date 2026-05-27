@@ -132,6 +132,16 @@ const en = {
   'history.col.summary': 'Summary',
   'history.limitN': 'Latest {n}',
   'history.loading': 'Loading…',
+
+  'investigate.standby': 'STANDING BY',
+  'investigate.step.lookup': 'Pull transaction record',
+  'investigate.step.score': 'Compute risk score',
+  'investigate.step.retrieve': 'Retrieve policy excerpts',
+  'investigate.step.generate': 'Generate investigation narrative',
+  'investigate.step.compose': 'Compose case file',
+  'evaluate.metrics.title': 'Metrics',
+  'evaluate.cm.fnSub': 'Missed',
+  'evaluate.cm.fpSub': 'Over-flagged',
 }
 
 const id: typeof en = {
@@ -266,6 +276,16 @@ const id: typeof en = {
   'history.col.summary': 'Ringkasan',
   'history.limitN': '{n} terakhir',
   'history.loading': 'Memuat…',
+
+  'investigate.standby': 'MENUNGGU',
+  'investigate.step.lookup': 'Ambil data transaksi',
+  'investigate.step.score': 'Hitung skor risiko',
+  'investigate.step.retrieve': 'Tarik kutipan kebijakan',
+  'investigate.step.generate': 'Susun narasi investigasi',
+  'investigate.step.compose': 'Rangkai berkas kasus',
+  'evaluate.metrics.title': 'Metrik',
+  'evaluate.cm.fnSub': 'Terlewat',
+  'evaluate.cm.fpSub': 'Over-flag',
 }
 
 const DICT: Record<Lang, typeof en> = { en, id }

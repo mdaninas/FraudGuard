@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2, Search } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../providers/AppProviders'
@@ -59,50 +59,54 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
   }
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
+    <div>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           submit(value)
         }}
-        className="flex items-center gap-2 rounded-md border border-border bg-base px-3 py-2 transition-colors focus-within:border-accent"
+        className="flex items-stretch"
       >
-        <Search className="size-4 text-text-muted" strokeWidth={2} />
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder={t('form.placeholder')}
-          className="flex-1 bg-transparent font-mono text-[15px] placeholder:text-text-muted focus:outline-none"
-          disabled={isLoading}
-          autoComplete="off"
-          spellCheck={false}
-        />
+        <div className="flex-1 flex items-center gap-3 border-[1.5px] border-text-primary border-r-0 bg-surface px-4 py-3">
+          <span className="font-mono text-[11px] tracking-[0.14em] text-text-muted whitespace-nowrap">
+            TXN&nbsp;ID
+          </span>
+          <input
+            ref={inputRef}
+            type="text"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={t('form.placeholder')}
+            className="flex-1 bg-transparent font-mono text-[16px] placeholder:text-text-faint focus:outline-none"
+            disabled={isLoading}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
         <button
           type="submit"
           disabled={isLoading || !value.trim()}
           className={cn(
-            'flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-sm font-semibold text-white transition-colors',
-            'hover:bg-accent-bright disabled:cursor-not-allowed disabled:bg-border disabled:text-text-muted',
+            'flex items-center gap-2 bg-text-primary text-base px-6 font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition-opacity',
+            'hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed',
           )}
         >
           {isLoading ? (
             <>
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2 className="size-3.5 animate-spin" />
               <span>{t('form.processing')}</span>
             </>
           ) : (
             <>
               <span>{t('form.investigate')}</span>
-              <ArrowRight className="size-4" strokeWidth={2.5} />
+              <span>→</span>
             </>
           )}
         </button>
       </form>
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] uppercase tracking-[0.16em] text-text-muted">
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
           {t('form.trySample')}
         </span>
         {SAMPLES.map((sample) => (
@@ -111,11 +115,13 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
             type="button"
             disabled={isLoading}
             onClick={() => submit(sample.id)}
-            className="flex items-center gap-1.5 rounded-md border border-border bg-base px-2 py-1 text-[12px] text-text-secondary transition-colors hover:border-accent/40 hover:text-text-primary disabled:opacity-50"
+            className="group flex items-baseline gap-1.5 text-[12px] text-text-secondary transition-colors hover:text-text-primary disabled:opacity-40"
           >
-            <span className="font-mono text-accent">{sample.id}</span>
+            <span className="font-mono text-accent font-bold">{sample.id}</span>
             <span className="text-text-muted">·</span>
-            <span>{t(sample.key)}</span>
+            <span className="underline decoration-text-faint decoration-1 underline-offset-2 group-hover:decoration-text-primary">
+              {t(sample.key)}
+            </span>
           </button>
         ))}
       </div>

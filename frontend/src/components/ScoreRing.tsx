@@ -2,22 +2,41 @@ import { useEffect, useState } from 'react'
 
 import type { RiskLevel } from '../lib/types'
 import { useT } from '../providers/AppProviders'
+import type { TKey } from '../lib/i18n'
 import { cn, riskColor } from '../lib/utils'
 
 interface Props {
   score: number
   level: RiskLevel
-  size?: number
+  size?: 'sm' | 'md' | 'lg'
 }
 
-export function ScoreRing({ score, level, size = 152 }: Props) {
+const LEVEL_KEY: Record<RiskLevel, TKey> = {
+  Low: 'risk.low',
+  Medium: 'risk.medium',
+  High: 'risk.high',
+}
+
+const NUMBER_SIZE = {
+  sm: 'text-[80px]',
+  md: 'text-[120px]',
+  lg: 'text-[168px]',
+}
+
+const LABEL_SIZE = {
+  sm: 'text-[18px]',
+  md: 'text-[24px]',
+  lg: 'text-[28px]',
+}
+
+// Dossier: no ring. Hero score = giant numeric set in Inter Tight extrabold.
+// Kept the filename `ScoreRing` for import compatibility.
+export function ScoreRing({ score, level, size = 'lg' }: Props) {
   const t = useT()
   const c = riskColor(level)
-  const radius = (size - 14) / 2
-  const circumference = 2 * Math.PI * radius
   const clamped = Math.max(0, Math.min(100, score))
 
-  // Animate from 0 every time the score changes — gives a "fill up" feel on each new investigation.
+  // Soft count-up so the number "fills in" each render.
   const [animated, setAnimated] = useState(0)
   useEffect(() => {
     setAnimated(0)
@@ -25,38 +44,27 @@ export function ScoreRing({ score, level, size = 152 }: Props) {
     return () => window.clearTimeout(id)
   }, [clamped])
 
-  const offset = circumference - (animated / 100) * circumference
-
   return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          className="stroke-border"
-          strokeWidth={6}
-          fill="none"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          className={cn(c.stroke, 'transition-[stroke-dashoffset] duration-700 ease-out')}
-          strokeWidth={6}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={cn('font-mono text-[44px] font-semibold tracking-tight leading-none', c.text)}>
-          {clamped}
-        </span>
-        <span className="mt-2 text-[10px] font-medium uppercase tracking-[0.2em] text-text-muted">
-          {t('score.suffix')}
-        </span>
+    <div className="flex items-baseline gap-3 leading-none">
+      <span
+        className={cn(
+          'font-display font-extrabold -tracking-[0.05em] transition-all duration-700 ease-out',
+          NUMBER_SIZE[size],
+        )}
+      >
+        {animated}
+      </span>
+      <div className="flex flex-col gap-1.5">
+        <div className="font-mono text-[12px] text-text-secondary">{t('score.suffix')}</div>
+        <div
+          className={cn(
+            'font-display font-extrabold uppercase -tracking-[0.02em]',
+            LABEL_SIZE[size],
+            c.text,
+          )}
+        >
+          {t(LEVEL_KEY[level])}
+        </div>
       </div>
     </div>
   )
