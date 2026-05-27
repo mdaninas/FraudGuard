@@ -27,6 +27,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
+      # Tes API + agent butuh state real (SQLite populated + ChromaDB ingested +
+      # ML model trained). Bootstrap idempotent dan offline (tidak pakai
+      # ANTHROPIC_API_KEY untuk step ini — load_dataset/ingest/train semua lokal).
+      - name: Bootstrap test data
+        run: uv run python -m scripts.bootstrap
+
       - name: Run tests
         run: uv run pytest -v
 
