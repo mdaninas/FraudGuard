@@ -3,19 +3,23 @@ import { useState } from 'react'
 
 import { SectionLabel } from '../components/SectionLabel'
 import { StatBlock } from '../components/StatBlock'
-import { api } from '../lib/api'
-import type { EvaluationResult } from '../lib/types'
+import { ApiError, api } from '../lib/api'
+import type { EvaluationResult, ScoringEngine } from '../lib/types'
 import { useT } from '../providers/AppProviders'
 import { cn, formatNumber } from '../lib/utils'
 
 export function EvaluatePage() {
   const t = useT()
   const [threshold, setThreshold] = useState(70)
+  const [engine, setEngine] = useState<ScoringEngine>('rule')
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['evaluate', threshold],
-    queryFn: () => api.evaluate(threshold),
+    queryKey: ['evaluate', threshold, engine],
+    queryFn: () => api.evaluate(threshold, engine),
+    retry: false,
   })
+
+  const mlNotTrained = isError && error instanceof ApiError && error.status === 503
 
   return (
     <div className="space-y-10">
@@ -23,7 +27,9 @@ export function EvaluatePage() {
       <div>
         <div className="border-b-[1.5px] border-text-primary pb-3 flex flex-wrap items-baseline justify-between gap-3 font-mono text-[11px] tracking-[0.14em] uppercase">
           <span>{t('evaluate.section')} · LABELED SET</span>
-          <span className="text-text-secondary">FG-RULES v0.1</span>
+          <span className="text-text-secondary">
+            ENGINE · {engine === 'rule' ? t('evaluate.engine.rule') : t('evaluate.engine.ml')}
+          </span>
         </div>
 
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -41,6 +47,8 @@ export function EvaluatePage() {
         </div>
       </div>
 
+      <EngineToggle value={engine} onChange={setEngine} />
+
       <ThresholdSlider value={threshold} onChange={setThreshold} />
 
       {isLoading && (
@@ -48,12 +56,86 @@ export function EvaluatePage() {
           {t('evaluate.loading')}
         </p>
       )}
-      {isError && (
+      {mlNotTrained && (
+        <div className="border-l-[3px] border-risk-high bg-surface p-5">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-risk-high mb-2">
+            ERROR
+          </div>
+          <p className="text-[13.5px] leading-[1.6] text-text-primary">
+            {t('evaluate.engine.notTrained')}
+          </p>
+        </div>
+      )}
+      {isError && !mlNotTrained && (
         <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-risk-high">
           {t('evaluate.errorPrefix')}: {error.message}
         </p>
       )}
       {data && <MetricsView result={data} />}
+    </div>
+  )
+}
+
+function EngineToggle({
+  value,
+  onChange,
+}: {
+  value: ScoringEngine
+  onChange: (e: ScoringEngine) => void
+}) {
+  const t = useT()
+  const options: { id: ScoringEngine; label: string; desc: string }[] = [
+    {
+      id: 'rule',
+      label: t('evaluate.engine.rule'),
+      desc: t('evaluate.engine.ruleDescription'),
+    },
+    {
+      id: 'ml',
+      label: t('evaluate.engine.ml'),
+      desc: t('evaluate.engine.mlDescription'),
+    },
+  ]
+
+  return (
+    <div>
+      <SectionLabel num="02" title={t('evaluate.engine.label')} />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-0 border-[1.5px] border-text-primary">
+        {options.map((opt, i) => {
+          const active = value === opt.id
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChange(opt.id)}
+              className={cn(
+                'text-left p-5 transition-colors',
+                i === 1 && 'border-t-[1.5px] md:border-t-0 md:border-l-[1.5px] border-text-primary',
+                active ? 'bg-text-primary text-base' : 'bg-surface text-text-primary hover:bg-highlight',
+              )}
+            >
+              <div className="flex items-baseline justify-between gap-3 mb-2">
+                <span className="font-display text-[20px] font-extrabold -tracking-[0.02em]">
+                  {opt.label}
+                </span>
+                {active && (
+                  <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-accent">
+                    ACTIVE
+                  </span>
+                )}
+              </div>
+              <p
+                className={cn(
+                  'text-[13px] leading-[1.55]',
+                  active ? 'opacity-80' : 'text-text-secondary',
+                )}
+              >
+                {opt.desc}
+              </p>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -70,7 +152,7 @@ function ThresholdSlider({
   return (
     <div>
       <SectionLabel
-        num="02"
+        num="03"
         title={t('evaluate.threshold.label')}
         kicker="SCORE ≥ T → FLAGGED"
       />
@@ -116,9 +198,8 @@ function MetricsView({ result }: { result: EvaluationResult }) {
   const t = useT()
   return (
     <div className="space-y-10">
-      {/* Stats */}
       <div>
-        <SectionLabel num="03" title={t('evaluate.metrics.title')} />
+        <SectionLabel num="04" title={t('evaluate.metrics.title')} />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
           <StatBlock
             kicker={t('evaluate.metric.accuracy').toUpperCase()}
@@ -204,12 +285,11 @@ function ConfusionMatrix({
   return (
     <div>
       <SectionLabel
-        num="04"
+        num="05"
         title={t('evaluate.cm.title')}
         kicker={`N = ${formatNumber(total)}`}
       />
 
-      {/* Grid layout: row/col headers + 2x2 matrix */}
       <div
         className="grid gap-0"
         style={{

@@ -45,8 +45,11 @@ export const api = {
     request<SuspiciousRow[]>(`/transactions/suspicious/top?limit=${limit}`),
   investigate: (id: string) =>
     request<InvestigationReport>(`/investigate/${id}`, { method: 'POST' }),
-  evaluate: (threshold = 70) =>
-    request<EvaluationResult>(`/evaluate?threshold=${threshold}`, { method: 'POST' }),
+  evaluate: (threshold = 70, engine: 'rule' | 'ml' = 'rule') =>
+    request<EvaluationResult>(
+      `/evaluate?threshold=${threshold}&engine=${engine}`,
+      { method: 'POST' },
+    ),
   listInvestigations: (limit = 20) =>
     request<InvestigationLog[]>(`/investigations?limit=${limit}`),
 }

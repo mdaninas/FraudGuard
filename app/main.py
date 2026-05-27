@@ -9,6 +9,7 @@ from slowapi.util import get_remote_address
 from app.config import settings
 from app.database.db import get_connection
 from app.evaluation import evaluate_flagging
+from app.tools import ml_classifier
 from app.lifespan import lifespan
 from app.logging_config import setup_logging
 from app.middleware import request_id_middleware
@@ -134,5 +135,13 @@ def investigate(
 
 
 @app.post("/evaluate", tags=["evaluation"])
-def evaluate(threshold: int = Query(70, ge=1, le=100)) -> dict:
-    return evaluate_flagging(threshold=threshold)
+def evaluate(
+    threshold: int = Query(70, ge=1, le=100),
+    engine: str = Query("rule", pattern="^(rule|ml)$"),
+) -> dict:
+    if engine == "ml" and not ml_classifier.is_trained():
+        raise HTTPException(
+            status_code=503,
+            detail="ML model not trained. Run `python -m scripts.train_classifier`.",
+        )
+    return evaluate_flagging(threshold=threshold, engine=engine)  # type: ignore[arg-type]

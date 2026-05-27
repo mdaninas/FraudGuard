@@ -142,6 +142,15 @@ const en = {
   'evaluate.metrics.title': 'Metrics',
   'evaluate.cm.fnSub': 'Missed',
   'evaluate.cm.fpSub': 'Over-flagged',
+  'evaluate.engine.label': 'Scoring engine',
+  'evaluate.engine.rule': 'Rule-based',
+  'evaluate.engine.ml': 'ML model',
+  'evaluate.engine.ruleDescription':
+    'Hand-coded thresholds in app/tools/risk_scoring_tool.py. High precision, bounded recall — only anomaly_score has signal.',
+  'evaluate.engine.mlDescription':
+    'RandomForest trained on the same features, including categorical encoders for payment_channel and authentication_type. Trades a little precision for much higher recall.',
+  'evaluate.engine.notTrained':
+    'ML model has not been trained yet. Run `python -m scripts.train_classifier` to train it.',
 }
 
 const id: typeof en = {
@@ -286,6 +295,15 @@ const id: typeof en = {
   'evaluate.metrics.title': 'Metrik',
   'evaluate.cm.fnSub': 'Terlewat',
   'evaluate.cm.fpSub': 'Over-flag',
+  'evaluate.engine.label': 'Mesin scoring',
+  'evaluate.engine.rule': 'Berbasis aturan',
+  'evaluate.engine.ml': 'Model ML',
+  'evaluate.engine.ruleDescription':
+    'Threshold tertulis tangan di app/tools/risk_scoring_tool.py. Presisi tinggi, recall terbatas — hanya anomaly_score yang punya signal.',
+  'evaluate.engine.mlDescription':
+    'RandomForest dilatih di feature yang sama, termasuk encoder kategorikal untuk payment_channel dan authentication_type. Tukar sedikit presisi untuk recall yang jauh lebih tinggi.',
+  'evaluate.engine.notTrained':
+    'Model ML belum dilatih. Jalankan `python -m scripts.train_classifier` untuk melatihnya.',
 }
 
 const DICT: Record<Lang, typeof en> = { en, id }

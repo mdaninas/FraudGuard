@@ -23,6 +23,10 @@ venv/
 data/*.db
 data/*.sqlite
 
+# Trained ML models (regenerable via scripts/train_classifier.py)
+data/*.pkl
+*.joblib
+
 # Vector store
 chroma_db/
 .chroma/

@@ -63,7 +63,10 @@ export interface InvestigationLog {
   created_at: string
 }
 
+export type ScoringEngine = 'rule' | 'ml'
+
 export interface EvaluationResult {
+  engine: ScoringEngine
   rows_evaluated: number
   threshold: number
   accuracy: number
