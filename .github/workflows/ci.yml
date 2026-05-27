@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
   backend:
@@ -53,3 +53,38 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Auto-deploy ke HF Spaces saat push ke main/master, hanya kalau backend +
+  # frontend hijau. Skip kalau commit message contains [skip deploy] (mis. typo
+  # docs fix tidak perlu rebuild 8 menit).
+  deploy:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+      !contains(github.event.head_commit.message, '[skip deploy]')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # HF butuh full history untuk force push tanpa drama unrelated-histories
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config --global user.email "github-actions@users.noreply.github.com"
+          git config --global user.name "GitHub Actions"
+
+      - name: Push to HuggingFace Space
+        env:
+          HF_USERNAME: ${{ secrets.HF_USERNAME }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: mdaninas1999/FraudGuard
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_USERNAME" ]; then
+            echo "::error::HF_TOKEN atau HF_USERNAME tidak di-set di GitHub Secrets"
+            exit 1
+          fi
+          git remote add hf "https://${HF_USERNAME}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}"
+          git push hf HEAD:main --force
+          echo "::notice::Pushed ke https://huggingface.co/spaces/${HF_SPACE} — build akan jalan otomatis di HF"
