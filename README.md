@@ -5,6 +5,8 @@ app_port: 8000
 
 # FraudGuard
 
+**Live:** <https://huggingface.co/spaces/mdaninas1999/FraudGuard>
+
 > [Bahasa Indonesia](#-bahasa-indonesia) · [English](#-english)
 
 ---
@@ -16,9 +18,8 @@ menjalankan scoring berbasis rule, mengambil paragraf kebijakan yang
 relevan dari dokumen internal melalui RAG, lalu Claude menyusun laporan
 investigasi. Output berformat JSON.
 
-Selling point arsitekturnya: **pemisahan tanggung jawab**. Bagian yang
-memutuskan "ini fraud atau bukan" tetap di Python. LLM hanya menulis
-narasi.
+Bagian yang memutuskan "ini fraud atau bukan" tetap di Python. LLM
+hanya menulis narasi.
 
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
@@ -158,9 +159,18 @@ Langkah:
    (frontend npm install + python deps + embedding warmup). Boot
    berikutnya ~30 detik (termasuk auto-bootstrap).
 
-YAML frontmatter di README atas (`title`, `emoji`, `sdk: docker`,
-`app_port: 8000`) dipakai HF Spaces untuk metadata Space — di GitHub
-tidak terlihat.
+YAML frontmatter di README atas (`sdk: docker`, `app_port: 8000`)
+dipakai HF Spaces untuk metadata Space — di GitHub tidak terlihat.
+
+### CI/CD
+
+`.github/workflows/ci.yml` jalan saat push ke `main`/`master`: backend
+pytest, frontend build, lalu (kalau dua-duanya hijau) auto-push ke HF
+Space yang trigger Docker rebuild. Tambahkan `[skip deploy]` di pesan
+commit untuk lewati deploy job — berguna saat fix typo docs.
+
+Secrets yang dipakai: `HF_USERNAME` dan `HF_TOKEN` (Write) di GitHub
+repo secrets.
 
 ### Production build (split deploy alternatif)
 
@@ -279,8 +289,8 @@ ID, the system runs rule-based scoring, retrieves relevant policy
 paragraphs from internal documents via RAG, then Claude composes the
 investigation note. Output is JSON.
 
-The architectural premise: **separation of responsibility**. The part
-that decides "fraud or not" stays in Python. The LLM only writes prose.
+The part that decides "fraud or not" stays in Python. The LLM only
+writes prose.
 
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
@@ -418,9 +428,19 @@ Steps:
    minutes (frontend npm install + python deps + embedding warmup).
    Subsequent boots take ~30 seconds (including auto-bootstrap).
 
-The YAML frontmatter at the top of this README (`title`, `emoji`,
-`sdk: docker`, `app_port: 8000`) is consumed by HF Spaces as Space
-metadata — GitHub hides it.
+The YAML frontmatter at the top of this README (`sdk: docker`,
+`app_port: 8000`) is consumed by HF Spaces as Space metadata — GitHub
+hides it.
+
+### CI/CD
+
+`.github/workflows/ci.yml` runs on push to `main`/`master`: backend
+pytest, frontend build, then (if both green) auto-pushes to the HF
+Space, which triggers a Docker rebuild. Add `[skip deploy]` in the
+commit message to skip the deploy job — useful for docs-only fixes.
+
+Secrets used: `HF_USERNAME` and `HF_TOKEN` (Write) in the GitHub repo
+secrets.
 
 ### Production build (split deploy alternative)
 
