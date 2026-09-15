@@ -1,7 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import type { TKey } from '../lib/i18n'
 import { cn } from '../lib/utils'
 
@@ -22,15 +22,13 @@ interface Props {
 export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Props) {
   const t = useT()
   const [value, setValue] = useState(defaultValue)
-  const lastDefaultRef = useRef(defaultValue)
+  const [lastDefault, setLastDefault] = useState(defaultValue)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    if (defaultValue !== lastDefaultRef.current) {
-      lastDefaultRef.current = defaultValue
-      if (defaultValue) setValue(defaultValue)
-    }
-  }, [defaultValue])
+  if (defaultValue !== lastDefault) {
+    setLastDefault(defaultValue)
+    setValue(defaultValue)
+  }
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,7 +51,7 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
 
   const submit = (id: string) => {
     const trimmed = id.trim()
-    if (!trimmed) return
+    if (!trimmed || isLoading) return
     setValue(trimmed)
     onSubmit(trimmed)
   }
@@ -65,19 +63,20 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
           e.preventDefault()
           submit(value)
         }}
-        className="flex items-stretch"
+        className="flex flex-col sm:flex-row items-stretch"
       >
-        <div className="flex-1 flex items-center gap-3 border-[1.5px] border-text-primary border-r-0 bg-surface px-4 py-3">
+        <div className="min-w-0 flex-1 flex items-center gap-3 border-[1.5px] border-text-primary sm:border-r-0 bg-surface px-4 py-3">
           <span className="font-mono text-[11px] tracking-[0.14em] text-text-muted whitespace-nowrap">
             TXN&nbsp;ID
           </span>
           <input
             ref={inputRef}
             type="text"
+            aria-label={t('form.placeholder')}
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={t('form.placeholder')}
-            className="flex-1 bg-transparent font-mono text-[16px] placeholder:text-text-faint focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[16px] placeholder:text-text-faint focus:outline-none"
             disabled={isLoading}
             autoComplete="off"
             spellCheck={false}
@@ -87,7 +86,7 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
           type="submit"
           disabled={isLoading || !value.trim()}
           className={cn(
-            'flex items-center gap-2 bg-text-primary text-base px-6 font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition-opacity',
+            'flex items-center justify-center gap-2 bg-text-primary text-inverse px-6 py-3 font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition-opacity',
             'hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed',
           )}
         >

@@ -84,7 +84,7 @@ const en = {
   'suspicious.col.signals': 'Top signals',
 
   'evaluate.section': 'Engine performance',
-  'evaluate.title': 'How well does the rules engine catch fraud?',
+  'evaluate.title': 'How well does the scoring engine catch fraud?',
   'evaluate.description':
     'The scoring engine runs against every row in SQLite, then predicted_flag is compared against the dataset fraud_flag.',
   'evaluate.threshold.label': 'Flag threshold',
@@ -109,6 +109,9 @@ const en = {
   'evaluate.cm.tn': 'True negative',
   'evaluate.cm.ofDataset': 'of dataset',
   'evaluate.note.heading': 'Why is recall low?',
+  'evaluate.note.mlHeading': 'This evaluation includes training data.',
+  'evaluate.note.mlBody':
+    'The metrics above cover the full dataset, including rows used to train the model. Use held-out test metrics to assess performance on unseen transactions; full-set results can overestimate it.',
   'evaluate.note.body':
     'Only anomaly_score has meaningful correlation with fraud_flag (~0.67). Other features are essentially uncorrelated, so the rules engine keeps precision high while recall stays bounded. Lifting recall further would require a trained statistical classifier.',
 
@@ -123,7 +126,7 @@ const en = {
   'history.section': 'History',
   'history.title': 'Past investigations',
   'history.description':
-    'Every investigation runs through this log. Click a row to reopen the report.',
+    'Every investigation runs through this log. Select a transaction link to read its saved report.',
   'history.empty': 'No investigations yet. Run one to populate this list.',
   'history.col.timestamp': 'Time',
   'history.col.transaction': 'Transaction',
@@ -237,7 +240,7 @@ const id: typeof en = {
   'suspicious.col.signals': 'Sinyal utama',
 
   'evaluate.section': 'Performa mesin',
-  'evaluate.title': 'Seberapa baik mesin aturan menangkap fraud?',
+  'evaluate.title': 'Seberapa baik mesin skor menangkap fraud?',
   'evaluate.description':
     'Mesin skor dijalankan terhadap seluruh baris di SQLite, lalu predicted_flag dibandingkan dengan label fraud_flag.',
   'evaluate.threshold.label': 'Ambang flagging',
@@ -262,6 +265,9 @@ const id: typeof en = {
   'evaluate.cm.tn': 'Benar negatif',
   'evaluate.cm.ofDataset': 'dari total',
   'evaluate.note.heading': 'Kenapa recall rendah?',
+  'evaluate.note.mlHeading': 'Evaluasi ini mencakup data pelatihan.',
+  'evaluate.note.mlBody':
+    'Metrik di atas memakai seluruh dataset, termasuk baris yang digunakan untuk melatih model. Gunakan metrik data uji terpisah untuk menilai transaksi yang belum pernah dilihat model; hasil seluruh dataset dapat terlihat terlalu tinggi.',
   'evaluate.note.body':
     'Hanya anomaly_score yang punya korelasi kuat dengan fraud_flag (~0.67). Kolom lain hampir tidak berkorelasi, sehingga mesin aturan menjaga presisi tinggi sementara recall tetap terbatas. Peningkatan recall lebih lanjut membutuhkan klasifikasi statistik terlatih.',
 
@@ -276,7 +282,7 @@ const id: typeof en = {
   'history.section': 'Riwayat',
   'history.title': 'Riwayat investigasi',
   'history.description':
-    'Setiap investigasi tercatat di tabel ini. Klik baris untuk membuka laporan asli.',
+    'Setiap investigasi tercatat di tabel ini. Pilih tautan transaksi untuk membaca laporan yang tersimpan.',
   'history.empty': 'Belum ada investigasi. Jalankan satu untuk mengisi daftar.',
   'history.col.timestamp': 'Waktu',
   'history.col.transaction': 'Transaksi',

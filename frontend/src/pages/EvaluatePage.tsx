@@ -5,7 +5,7 @@ import { SectionLabel } from '../components/SectionLabel'
 import { StatBlock } from '../components/StatBlock'
 import { ApiError, api } from '../lib/api'
 import type { EvaluationResult, ScoringEngine } from '../lib/types'
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import { cn, formatNumber } from '../lib/utils'
 
 export function EvaluatePage() {
@@ -111,7 +111,7 @@ function EngineToggle({
               className={cn(
                 'text-left p-5 transition-colors',
                 i === 1 && 'border-t-[1.5px] md:border-t-0 md:border-l-[1.5px] border-text-primary',
-                active ? 'bg-text-primary text-base' : 'bg-surface text-text-primary hover:bg-highlight',
+                active ? 'bg-text-primary text-inverse' : 'bg-surface text-text-primary hover:bg-highlight',
               )}
             >
               <div className="flex items-baseline justify-between gap-3 mb-2">
@@ -171,6 +171,7 @@ function ThresholdSlider({
             {/* slider input */}
             <input
               type="range"
+              aria-label={t('evaluate.threshold.label')}
               min={20}
               max={90}
               value={value}
@@ -229,7 +230,46 @@ function MetricsView({ result }: { result: EvaluationResult }) {
 
       <ConfusionMatrix cm={result.confusion_matrix} total={result.rows_evaluated} />
 
-      <Note />
+      <Note engine={result.engine} />
+    </div>
+  )
+}
+
+function Cell({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string
+  value: number | string
+  sub: string
+  tone: 'tp' | 'fp' | 'fn' | 'tn'
+}) {
+  const styles: Record<typeof tone, string> = {
+    tp: 'bg-risk-low text-white',
+    fp: 'bg-accent text-text-primary',
+    fn: 'bg-risk-high text-white',
+    tn: 'bg-surface text-text-primary border-[1.5px] border-text-primary',
+  }
+  return (
+    <div
+      className={cn(
+        'p-5 flex flex-col justify-between min-h-[168px]',
+        styles[tone],
+      )}
+    >
+      <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
+        {label}
+      </div>
+      <div>
+        <div className="font-display text-[56px] sm:text-[72px] font-extrabold -tracking-[0.04em] leading-[0.9]">
+          {value}
+        </div>
+        <div className="font-mono text-[10px] uppercase tracking-[0.08em] mt-2 opacity-70">
+          {sub}
+        </div>
+      </div>
     </div>
   )
 }
@@ -242,45 +282,6 @@ function ConfusionMatrix({
   total: number
 }) {
   const t = useT()
-
-  const Cell = ({
-    label,
-    value,
-    sub,
-    tone,
-  }: {
-    label: string
-    value: number | string
-    sub: string
-    tone: 'tp' | 'fp' | 'fn' | 'tn'
-  }) => {
-    const styles: Record<typeof tone, string> = {
-      tp: 'bg-risk-low text-white',
-      fp: 'bg-accent text-text-primary',
-      fn: 'bg-risk-high text-white',
-      tn: 'bg-surface text-text-primary border-[1.5px] border-text-primary',
-    }
-    return (
-      <div
-        className={cn(
-          'p-5 flex flex-col justify-between min-h-[168px]',
-          styles[tone],
-        )}
-      >
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-          {label}
-        </div>
-        <div>
-          <div className="font-display text-[56px] sm:text-[72px] font-extrabold -tracking-[0.04em] leading-[0.9]">
-            {value}
-          </div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.08em] mt-2 opacity-70">
-            {sub}
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div>
@@ -312,7 +313,7 @@ function ConfusionMatrix({
         <Cell
           label={t('evaluate.cm.tp')}
           value={formatNumber(cm.true_positive)}
-          sub={`${((cm.true_positive / (cm.true_positive + cm.false_negative || 1)) * 100).toFixed(1)}% ${t('evaluate.cm.ofDataset')}`}
+          sub={`${((cm.true_positive / (total || 1)) * 100).toFixed(1)}% ${t('evaluate.cm.ofDataset')}`}
           tone="tp"
         />
         <Cell
@@ -335,7 +336,7 @@ function ConfusionMatrix({
         <Cell
           label={t('evaluate.cm.tn')}
           value={formatNumber(cm.true_negative)}
-          sub={`${((cm.true_negative / (cm.false_positive + cm.true_negative || 1)) * 100).toFixed(1)}% ${t('evaluate.cm.ofDataset')}`}
+          sub={`${((cm.true_negative / (total || 1)) * 100).toFixed(1)}% ${t('evaluate.cm.ofDataset')}`}
           tone="tn"
         />
       </div>
@@ -343,7 +344,7 @@ function ConfusionMatrix({
   )
 }
 
-function Note() {
+function Note({ engine }: { engine: ScoringEngine }) {
   const t = useT()
   return (
     <aside className="border-l-[3px] border-accent bg-surface p-5">
@@ -351,8 +352,8 @@ function Note() {
         NOTE
       </div>
       <p className="text-[13.5px] leading-[1.6] text-text-primary">
-        <strong className="font-semibold">{t('evaluate.note.heading')}</strong>{' '}
-        {t('evaluate.note.body')}
+        <strong className="font-semibold">{t(engine === 'ml' ? 'evaluate.note.mlHeading' : 'evaluate.note.heading')}</strong>{' '}
+        {t(engine === 'ml' ? 'evaluate.note.mlBody' : 'evaluate.note.body')}
       </p>
     </aside>
   )

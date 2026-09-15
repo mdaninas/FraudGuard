@@ -1,5 +1,5 @@
 import type { RiskLevel } from '../lib/types'
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import { cn, riskColor } from '../lib/utils'
 import type { TKey } from '../lib/i18n'
 

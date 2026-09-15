@@ -1,6 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
 
-import { useApp, useT } from '../providers/AppProviders'
+import { useApp, useT } from '../providers/AppContext'
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useApp()
@@ -17,7 +17,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className="grid size-8 place-items-center rounded-md border border-border text-text-secondary transition-colors hover:border-border-bright hover:text-text-primary"
+      className="grid size-8 place-items-center border border-inverse/40 text-inverse/80 transition-colors hover:border-inverse hover:text-inverse"
     >
       <Icon className="size-4" strokeWidth={2} />
     </button>

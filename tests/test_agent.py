@@ -147,3 +147,10 @@ def test_empty_reasons_skips_llm_call(
     assert report["policy_references"] == []
     assert report["recommended_actions"] == []
     assert "routine clearance" in report["final_assessment"].lower()
+
+
+def test_clearance_uses_indonesian(isolated_db, monkeypatch):
+    _insert([_LOW_RISK_TX])
+    agent = _build_agent_with_stubbed_rag(monkeypatch)
+    result = agent.invoke({"transaction_id": "TXN_LOW", "language": "id"})
+    assert result["report"]["final_assessment"].startswith("Tidak ada sinyal risiko")

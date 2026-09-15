@@ -18,6 +18,7 @@ from app.tools.sql_tool import get_transaction_by_id
 
 class AgentState(TypedDict, total=False):
     transaction_id: str
+    language: Literal["en", "id"]
     transaction: dict | None
     risk_result: dict
     policy_snippets: list[dict]
@@ -48,18 +49,24 @@ def _retrieve_policy(state: AgentState) -> AgentState:
 def _generate_report(state: AgentState) -> AgentState:
     risk = state["risk_result"]
     snippets = state.get("policy_snippets", [])
+    language = state.get("language", "en")
 
     if not risk["reasons"]:
         llm_part = LLMReportPart(
             policy_references=[],
             recommended_actions=[],
-            final_assessment="No risk signals detected; routine clearance.",
+            final_assessment=(
+                "Tidak ada sinyal risiko terdeteksi; transaksi lolos pemeriksaan rutin."
+                if language == "id"
+                else "No risk signals detected; routine clearance."
+            ),
         )
     else:
         llm_part = generate_report(
             transaction=state["transaction"],
             risk_result=risk,
             policy_snippets=snippets,
+            language=language,
         )
 
     report = {

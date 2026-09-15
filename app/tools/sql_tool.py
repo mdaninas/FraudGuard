@@ -1,6 +1,7 @@
 """SQL access layer for transaction lookups."""
 
 import json
+from datetime import datetime, timezone
 
 from app.database.db import get_connection
 
@@ -35,13 +36,25 @@ def get_recent_investigations(limit: int = 20) -> list[dict]:
     query = "SELECT * FROM investigation_logs ORDER BY id DESC LIMIT ?"
     with get_connection() as conn:
         rows = conn.execute(query, (limit,)).fetchall()
-    result: list[dict] = []
-    for row in rows:
-        item = dict(row)
-        item["flagged"] = bool(item["flagged"])
-        item["review_required"] = bool(item["review_required"])
-        item["suspicious_factors"] = _parse_json_list(item.get("suspicious_factors"))
-        item["policy_references"] = _parse_json_list(item.get("policy_references"))
-        item["recommended_actions"] = _parse_json_list(item.get("recommended_actions"))
-        result.append(item)
-    return result
+    return [_parse_investigation(dict(row)) for row in rows]
+
+
+def get_investigation_by_id(investigation_id: int) -> dict | None:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM investigation_logs WHERE id = ?", (investigation_id,)
+        ).fetchone()
+    return None if row is None else _parse_investigation(dict(row))
+
+
+def _parse_investigation(item: dict) -> dict:
+    item["flagged"] = bool(item["flagged"])
+    item["review_required"] = bool(item["review_required"])
+    for field in ("suspicious_factors", "policy_references", "recommended_actions"):
+        item[field] = _parse_json_list(item.get(field))
+    # SQLite CURRENT_TIMESTAMP is UTC but omits the timezone.
+    created_at = datetime.fromisoformat(item["created_at"])
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+    item["created_at"] = created_at.isoformat()
+    return item

@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
-
 import type { RiskLevel } from '../lib/types'
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import type { TKey } from '../lib/i18n'
 import { cn, riskColor } from '../lib/utils'
 
@@ -19,8 +17,8 @@ const LEVEL_KEY: Record<RiskLevel, TKey> = {
 
 const NUMBER_SIZE = {
   sm: 'text-[80px]',
-  md: 'text-[120px]',
-  lg: 'text-[168px]',
+  md: 'text-[96px] sm:text-[120px]',
+  lg: 'text-[120px] sm:text-[168px]',
 }
 
 const LABEL_SIZE = {
@@ -36,14 +34,6 @@ export function ScoreRing({ score, level, size = 'lg' }: Props) {
   const c = riskColor(level)
   const clamped = Math.max(0, Math.min(100, score))
 
-  // Soft count-up so the number "fills in" each render.
-  const [animated, setAnimated] = useState(0)
-  useEffect(() => {
-    setAnimated(0)
-    const id = window.setTimeout(() => setAnimated(clamped), 50)
-    return () => window.clearTimeout(id)
-  }, [clamped])
-
   return (
     <div className="flex items-baseline gap-3 leading-none">
       <span
@@ -52,7 +42,7 @@ export function ScoreRing({ score, level, size = 'lg' }: Props) {
           NUMBER_SIZE[size],
         )}
       >
-        {animated}
+        {clamped}
       </span>
       <div className="flex flex-col gap-1.5">
         <div className="font-mono text-[12px] text-text-secondary">{t('score.suffix')}</div>

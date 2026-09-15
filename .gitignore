@@ -59,3 +59,7 @@ Desktop.ini
 # Coverage
 coverage/
 *.lcov
+
+# Local browser verification artifacts
+.playwright-cli/
+output/playwright/

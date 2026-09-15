@@ -41,12 +41,22 @@ def load_dataset() -> int:
     df["transaction_id"] = df["transaction_id"].astype(str)
 
     with get_connection() as conn:
-        conn.execute("DELETE FROM transactions")
         columns = ", ".join(df.columns)
         placeholders = ", ".join(["?"] * len(df.columns))
-        stmt = f"INSERT INTO transactions ({columns}) VALUES ({placeholders})"
+        updates = ", ".join(
+            f"{col} = excluded.{col}" for col in df.columns if col != "transaction_id"
+        )
+        # Keep existing rows referenced by investigation logs. Replacing or
+        # deleting them breaks foreign keys once an investigation is saved.
+        stmt = (
+            f"INSERT INTO transactions ({columns}) VALUES ({placeholders}) "
+            f"ON CONFLICT(transaction_id) DO UPDATE SET {updates}"
+        )
         conn.executemany(stmt, df.values.tolist())
 
+    from app.evaluation import clear_caches
+
+    clear_caches()
     return len(df)
 
 

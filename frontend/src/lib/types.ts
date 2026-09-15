@@ -20,7 +20,6 @@ export interface Transaction {
   card_present_flag: 0 | 1
   international_transaction_flag: 0 | 1
   suspicious_ip_flag: 0 | 1
-  fraud_flag: 0 | 1
 }
 
 export interface RiskResult {
@@ -49,17 +48,8 @@ export interface InvestigationReport {
   final_assessment: string
 }
 
-export interface InvestigationLog {
+export interface InvestigationLog extends InvestigationReport {
   id: number
-  transaction_id: string
-  risk_score: number
-  risk_level: RiskLevel
-  flagged: boolean
-  review_required: boolean
-  suspicious_factors: string[]
-  policy_references: string[]
-  recommended_actions: string[]
-  final_assessment: string
   created_at: string
 }
 

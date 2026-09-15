@@ -2,7 +2,7 @@ import { AlertTriangle } from 'lucide-react'
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 
 interface Props {
   children: ReactNode

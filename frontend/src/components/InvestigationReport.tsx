@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import type { InvestigationReport as Report } from '../lib/types'
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import type { TKey } from '../lib/i18n'
 import { cn, parsePolicyReference, riskColor } from '../lib/utils'
 import { RiskBadge } from './RiskBadge'
@@ -172,7 +172,7 @@ function PolicyItem({ reference }: { reference: string }) {
 
   return (
     <div>
-      <span className="inline-block bg-text-primary text-base px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.10em]">
+      <span className="inline-block bg-text-primary text-inverse px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.10em]">
         {source ?? t('report.card.policy.fallback')}
       </span>
       <p

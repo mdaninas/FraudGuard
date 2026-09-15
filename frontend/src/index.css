@@ -6,6 +6,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-base: var(--bg-base);
+  --color-inverse: var(--bg-base);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
   --color-card: var(--bg-card);

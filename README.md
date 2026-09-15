@@ -23,8 +23,8 @@ hanya menulis narasi.
 
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
-Frontend    React 18, Vite, TypeScript, Tailwind v4
-Tests       pytest (40 backend), vitest (21 frontend)
+Frontend    React 19, Vite, TypeScript, Tailwind v4
+Tests       pytest (59 backend), vitest (29 frontend)
 ```
 
 ### Cara kerjanya
@@ -165,7 +165,7 @@ dipakai HF Spaces untuk metadata Space — di GitHub tidak terlihat.
 ### CI/CD
 
 `.github/workflows/ci.yml` jalan saat push ke `main`/`master`: backend
-pytest, frontend build, lalu (kalau dua-duanya hijau) auto-push ke HF
+pytest, frontend lint, test, dan build, lalu (kalau dua-duanya hijau) auto-push ke HF
 Space yang trigger Docker rebuild. Tambahkan `[skip deploy]` di pesan
 commit untuk lewati deploy job — berguna saat fix typo docs.
 
@@ -215,7 +215,9 @@ container restart.
 | `GET`  | `/health` | Liveness check |
 | `GET`  | `/transactions/{id}` | Data mentah transaksi |
 | `GET`  | `/transactions/suspicious/top?limit=N` | Top-N transaksi diurut + di-skor |
-| `POST` | `/investigate/{id}` | Jalankan full agent |
+| `POST` | `/investigate/{id}?language=en\|id` | Jalankan agent; bahasa default `en` |
+| `GET` | `/investigations?limit=N` | Riwayat investigasi, waktu UTC |
+| `GET` | `/investigations/{log_id}` | Baca laporan tersimpan tanpa memanggil LLM |
 | `POST` | `/evaluate?threshold=70&engine=rule\|ml` | Precision, recall, F1, confusion matrix untuk engine terpilih |
 
 ### Catatan frontend
@@ -246,12 +248,20 @@ container restart.
 uv run pytest -v
 ```
 
-40 test backend, semua pass dalam ~12 detik. LLM di-mock di
-`tests/test_api.py` sehingga suite berjalan offline tanpa konsumsi API
-credit. `tests/test_ml_classifier.py` menggunakan fixture untuk melatih
-RandomForest kecil di `tmp_path`, jadi tidak bergantung pada artifact
-production. Frontend memiliki baseline test (utils, i18n, RiskBadge,
-InvestigateForm) namun belum mencakup semua page.
+59 tes backend dan 29 tes frontend. Jalankan frontend dengan:
+
+```powershell
+cd frontend
+npm run lint
+npm test
+npm run build
+```
+
+Pytest menyiapkan dataset dalam SQLite sementara. API key dummy disediakan
+oleh fixture dan panggilan LLM asli diblokir. Tidak perlu bootstrap manual;
+tes RAG dapat mengunduh model embedding pada eksekusi pertama. Coverage
+mencakup pembacaan laporan tersimpan, bahasa laporan, pemuatan ulang dataset,
+path traversal, serta alur halaman investigasi, riwayat, dan evaluasi.
 
 ### Struktur proyek
 
@@ -273,12 +283,19 @@ tests/                          pytest
 
 ### Belum ada / next
 
-Auth belum ada, sehingga `investigation_logs` belum berfungsi sebagai
-audit trail yang sesungguhnya. ChromaDB masih in-process dengan
-single-instance — Qdrant atau pgvector untuk kebutuhan scale. Output
-LLM masih English meskipun UI di-set ke Indonesia karena prompt belum
-di-wire ke locale. Dataset Kaggle bersifat sintetis, sehingga
-karakteristik RAG akan berbeda pada dokumen kebijakan riil.
+API key opsional baru melindungi `/investigate`; belum ada login pengguna,
+role, atau identitas analis pada log. Endpoint transaksi dan riwayat masih
+publik. Batas harian masih per-process dan reset saat restart. Evaluasi ML
+di UI menggunakan seluruh dataset, termasuk data pelatihan; hasil data uji
+terpisah tersedia pada artifact model. ChromaDB masih single-instance dan
+dataset sintetis belum mewakili transaksi produksi.
+
+Narasi laporan kini mengikuti bahasa UI (`en`/`id`). Faktor risiko dan nama
+sumber kebijakan tetap mengikuti mesin aturan/dokumen asli. Riwayat membuka
+laporan tersimpan sesuai ID log, tanpa membuat investigasi baru.
+
+Catatan perbaikan dan prioritas berikutnya:
+[review teknis 15 September 2026](docs/reviews/2026-09-15.md).
 
 ---
 
@@ -294,8 +311,8 @@ writes prose.
 
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
-Frontend    React 18, Vite, TypeScript, Tailwind v4
-Tests       pytest (40 backend), vitest (21 frontend)
+Frontend    React 19, Vite, TypeScript, Tailwind v4
+Tests       pytest (59 backend), vitest (29 frontend)
 ```
 
 ### How it works
@@ -435,7 +452,7 @@ hides it.
 ### CI/CD
 
 `.github/workflows/ci.yml` runs on push to `main`/`master`: backend
-pytest, frontend build, then (if both green) auto-pushes to the HF
+pytest, frontend lint, tests, and build, then (if both green) auto-pushes to the HF
 Space, which triggers a Docker rebuild. Add `[skip deploy]` in the
 commit message to skip the deploy job — useful for docs-only fixes.
 
@@ -485,7 +502,9 @@ container restarts.
 | `GET`  | `/health` | Liveness |
 | `GET`  | `/transactions/{id}` | Raw row |
 | `GET`  | `/transactions/suspicious/top?limit=N` | Top-N ranked + scored |
-| `POST` | `/investigate/{id}` | Full agent run |
+| `POST` | `/investigate/{id}?language=en\|id` | Full agent run; default language `en` |
+| `GET` | `/investigations?limit=N` | Investigation history, UTC timestamps |
+| `GET` | `/investigations/{log_id}` | Read a saved report without an LLM call |
 | `POST` | `/evaluate?threshold=70&engine=rule\|ml` | Precision, recall, F1, confusion matrix for the chosen engine |
 
 ### Frontend notes
@@ -514,12 +533,20 @@ container restarts.
 uv run pytest -v
 ```
 
-40 backend tests, ~12 seconds. The LLM is mocked in `tests/test_api.py`
-so the suite runs offline and costs nothing.
-`tests/test_ml_classifier.py` uses a fixture that trains a tiny
-RandomForest in `tmp_path`, so the tests do not depend on the
-production artifact. Frontend has baseline tests (utils, i18n,
-RiskBadge, InvestigateForm) but does not yet cover every page.
+59 backend tests and 29 frontend tests. For the frontend:
+
+```powershell
+cd frontend
+npm run lint
+npm test
+npm run build
+```
+
+Pytest loads the dataset into temporary SQLite state, supplies a dummy API
+key, and blocks live LLM calls. No manual bootstrap is required; RAG tests
+may download the embedding model on the first run. Coverage includes saved
+reports, report language, dataset reloads, path traversal, and investigation,
+history, and evaluation page flows.
 
 ### Project layout
 
@@ -541,12 +568,19 @@ tests/                          pytest
 
 ### What's missing
 
-No auth yet, so `investigation_logs` does not function as a real audit
-trail. ChromaDB is still in-process and single-instance — Qdrant or
-pgvector for any scale beyond this. The LLM output is English even when
-the UI is set to Indonesian; the locale is not yet wired through to the
-prompt. And the dataset is Kaggle, so the RAG narrative is synthetic
-until real policy documents are swapped in.
+The optional API key only protects `/investigate`; user login, roles, and
+analyst identity in logs are not implemented. Transaction and history
+endpoints remain public. The daily allowance is per-process and resets on
+restart. The ML evaluation page includes training rows; held-out metrics
+are stored in the model artifact. ChromaDB is single-instance and the
+synthetic dataset is not representative of production transactions.
+
+Report narratives now follow the UI language (`en`/`id`). Risk factors and
+policy source names retain their original wording. History reads the saved
+report by log ID without starting another investigation.
+
+See the [technical review dated 15 September 2026](docs/reviews/2026-09-15.md)
+for implemented fixes and the remaining priorities.
 
 ---
 

@@ -9,8 +9,14 @@ from app.config import settings
 
 @pytest.fixture
 def isolated_chroma(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from app.rag.ingest_documents import get_client, get_collection
+
+    get_collection.cache_clear()
+    get_client.cache_clear()
     monkeypatch.setattr(settings, "chroma_persist_dir", tmp_path / "chroma")
     yield
+    get_collection.cache_clear()
+    get_client.cache_clear()
 
 
 def test_ingest_indexes_all_policy_files(isolated_chroma) -> None:

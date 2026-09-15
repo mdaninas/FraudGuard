@@ -5,6 +5,7 @@ import type {
   SuspiciousRow,
   Transaction,
 } from './types'
+import type { Lang } from './i18n'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
@@ -40,11 +41,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<{ status: string }>('/health'),
-  getTransaction: (id: string) => request<Transaction>(`/transactions/${id}`),
+  getTransaction: (id: string) => request<Transaction>(`/transactions/${encodeURIComponent(id)}`),
   listSuspicious: (limit = 10) =>
     request<SuspiciousRow[]>(`/transactions/suspicious/top?limit=${limit}`),
-  investigate: (id: string) =>
-    request<InvestigationReport>(`/investigate/${id}`, { method: 'POST' }),
+  investigate: (id: string, language: Lang = 'en') =>
+    request<InvestigationReport>(`/investigate/${encodeURIComponent(id)}?language=${language}`, { method: 'POST' }),
   evaluate: (threshold = 70, engine: 'rule' | 'ml' = 'rule') =>
     request<EvaluationResult>(
       `/evaluate?threshold=${threshold}&engine=${engine}`,
@@ -52,4 +53,6 @@ export const api = {
     ),
   listInvestigations: (limit = 20) =>
     request<InvestigationLog[]>(`/investigations?limit=${limit}`),
+  getInvestigation: (id: string) =>
+    request<InvestigationLog>(`/investigations/${encodeURIComponent(id)}`),
 }

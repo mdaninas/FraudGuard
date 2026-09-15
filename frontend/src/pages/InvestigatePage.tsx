@@ -1,37 +1,45 @@
-import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { InvestigateForm } from '../components/InvestigateForm'
 import { InvestigationReport } from '../components/InvestigationReport'
 import { api, ApiError } from '../lib/api'
 import type { InvestigationReport as Report } from '../lib/types'
-import { useT } from '../providers/AppProviders'
+import type { Lang } from '../lib/i18n'
+import { useApp, useT } from '../providers/AppContext'
 
 export function InvestigatePage() {
   const t = useT()
-  const [lastQueried, setLastQueried] = useState<string | null>(null)
+  const { lang } = useApp()
+  const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const lastAutoTxRef = useRef<string | null>(null)
 
-  const mutation = useMutation<Report, ApiError, string>({
-    mutationFn: (id) => api.investigate(id),
+  const mutation = useMutation<Report, ApiError, { id: string; language: Lang }>({
+    mutationFn: ({ id, language }) => api.investigate(id, language),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['investigations'] }) },
   })
+  const { mutate } = mutation
+  const lastQueried = mutation.variables?.id ?? null
 
   const handleSubmit = (id: string) => {
-    setLastQueried(id)
-    mutation.mutate(id)
+    mutate({ id, language: lang })
   }
 
   useEffect(() => {
     const tx = searchParams.get('tx')?.trim()
-    if (tx && tx !== lastAutoTxRef.current) {
+    if (!tx || tx === lastAutoTxRef.current) return
+    let cancelled = false
+    // Wait until subscriptions are attached. React StrictMode replays effects;
+    // cancel its first pass before starting a paid request.
+    queueMicrotask(() => {
+      if (cancelled) return
       lastAutoTxRef.current = tx
-      setLastQueried(tx)
-      mutation.mutate(tx)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams])
+      mutate({ id: tx, language: lang })
+    })
+    return () => { cancelled = true }
+  }, [searchParams, lang, mutate])
 
   return (
     <div className="space-y-10">

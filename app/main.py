@@ -2,11 +2,10 @@ import threading
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -14,12 +13,13 @@ from slowapi.util import get_remote_address
 from app.config import settings
 from app.database.db import get_connection
 from app.evaluation import evaluate_flagging
+from app.frontend import mount_frontend
 from app.tools import ml_classifier
 from app.lifespan import lifespan
 from app.logging_config import setup_logging
 from app.middleware import request_id_middleware
 from app.routers.investigations import router as investigations_router
-from app.schemas.response_schema import PublicTransaction
+from app.schemas.response_schema import InvestigationReport, PublicTransaction
 from app.tools.risk_scoring_tool import calculate_risk_score
 from app.tools.sql_tool import get_top_transactions, get_transaction_by_id
 
@@ -153,13 +153,16 @@ def list_suspicious(limit: int = Query(10, ge=1, le=100)) -> list[dict]:
     return result
 
 
-@app.post("/investigate/{transaction_id}", tags=["investigation"])
+@app.post("/investigate/{transaction_id}", response_model=InvestigationReport, tags=["investigation"])
 @limiter.limit("10/minute")
 def investigate(
     request: Request,
     transaction_id: str,
+    language: Literal["en", "id"] = Query("en"),
     _: None = Depends(require_api_key),
 ) -> dict:
+    if get_transaction_by_id(transaction_id) is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
     ok, used, cap = _cost_cap.check_and_increment()
     if not ok:
         raise HTTPException(
@@ -170,7 +173,7 @@ def investigate(
             ),
         )
     agent = _get_agent()
-    final_state = agent.invoke({"transaction_id": transaction_id})
+    final_state = agent.invoke({"transaction_id": transaction_id, "language": language})
     if final_state.get("error"):
         raise HTTPException(status_code=404, detail=final_state["error"])
     return final_state["report"]
@@ -201,16 +204,4 @@ def evaluate(
 #
 # Saat dev (frontend run via `npm run dev` di port lain), block ini skip.
 _FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-if _FRONTEND_DIST.exists():
-    _assets_dir = _FRONTEND_DIST / "assets"
-    if _assets_dir.exists():
-        app.mount("/assets", StaticFiles(directory=_assets_dir), name="assets")
-
-    @app.get("/{full_path:path}", include_in_schema=False)
-    def serve_spa(full_path: str) -> FileResponse:
-        candidate = _FRONTEND_DIST / full_path
-        if candidate.is_file():
-            return FileResponse(candidate)
-        # SPA fallback: client-side routes (/, /investigate, /history, /evaluate)
-        # di-handle React Router setelah index.html load.
-        return FileResponse(_FRONTEND_DIST / "index.html")
+mount_frontend(app, _FRONTEND_DIST)

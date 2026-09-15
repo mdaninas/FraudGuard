@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { api } from '../lib/api'
 import type { SuspiciousRow } from '../lib/types'
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import { cn, formatCurrency, riskColor } from '../lib/utils'
 
 const LIMITS = [10, 25, 50]
@@ -51,7 +51,7 @@ export function SuspiciousPage() {
               'px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-opacity',
               i > 0 && 'border-l-[1.5px] border-text-primary',
               limit === n
-                ? 'bg-text-primary text-base'
+                ? 'bg-text-primary text-inverse'
                 : 'text-text-primary hover:opacity-70',
             )}
           >
@@ -95,7 +95,7 @@ function SuspiciousTable({ rows, onPick }: TableProps) {
     <div className="border-[1.5px] border-text-primary">
       <table className="w-full text-sm">
         <thead>
-          <tr className="bg-text-primary text-base font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-left">
+          <tr className="bg-text-primary text-inverse font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-left">
             <th className="px-4 py-2.5 text-right w-[80px]">{t('suspicious.col.score')}</th>
             <th className="px-4 py-2.5 w-[80px]">{t('suspicious.col.risk')}</th>
             <th className="px-4 py-2.5">{t('suspicious.col.transaction')}</th>

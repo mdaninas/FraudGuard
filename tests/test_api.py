@@ -4,17 +4,69 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
-from app.main import _get_agent, app
+from app.main import _DailyInvestigateCap, _get_agent, app, limiter
 from app.tools.report_tool import LLMReportPart
 
 client = TestClient(app)
 
 
 @pytest.fixture(autouse=True)
-def _clear_agent_cache():
+def _clear_agent_cache(monkeypatch):
     _get_agent.cache_clear()
+    limiter.reset()
+    monkeypatch.setattr("app.main._cost_cap", _DailyInvestigateCap(200))
+    monkeypatch.setattr("app.main._check_chroma", lambda: "ok")
+    monkeypatch.setattr("app.agents.fraud_agent.retrieve_policy_for_reasons", lambda _: [])
     yield
     _get_agent.cache_clear()
+
+
+def test_missing_transaction_does_not_use_daily_allowance(monkeypatch):
+    cap = _DailyInvestigateCap(1)
+    monkeypatch.setattr("app.main._cost_cap", cap)
+    assert client.post("/investigate/DOES_NOT_EXIST").status_code == 404
+    assert cap.check_and_increment() == (True, 1, 1)
+
+
+def test_investigation_language_is_validated_and_forwarded(monkeypatch):
+    seen = []
+
+    def fake_report(**kwargs):
+        seen.append(kwargs["language"])
+        return LLMReportPart(final_assessment="Ringkasan investigasi.")
+
+    monkeypatch.setattr("app.agents.fraud_agent.generate_report", fake_report)
+    response = client.post("/investigate/1000028?language=id")
+    assert response.status_code == 200
+    assert seen == ["id"]
+    assert client.post("/investigate/1000028?language=invalid").status_code == 422
+
+
+def test_saved_report_is_read_without_reinvestigating(monkeypatch):
+    from app.database.db import get_connection
+
+    monkeypatch.setattr(
+        "app.agents.fraud_agent.generate_report",
+        lambda **_: LLMReportPart(final_assessment="Original saved assessment."),
+    )
+    original = client.post("/investigate/1000028").json()
+    latest = client.get("/investigations?limit=1").json()[0]
+    with get_connection() as conn:
+        before = conn.execute("SELECT COUNT(*) FROM investigation_logs").fetchone()[0]
+
+    def fail():
+        raise AssertionError("Reading history must not run the agent")
+
+    monkeypatch.setattr("app.main._get_agent", fail)
+    response = client.get(f"/investigations/{latest['id']}")
+    assert response.status_code == 200
+    saved = response.json()
+    assert {key: saved[key] for key in original} == original
+    assert saved["created_at"].endswith("+00:00")
+    with get_connection() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM investigation_logs").fetchone()[0] == before
+    assert client.get("/investigations/99999999").status_code == 404
+    assert client.get("/investigations/0").status_code == 422
 
 
 def test_health_returns_ok() -> None:

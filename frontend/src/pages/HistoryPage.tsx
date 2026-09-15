@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { api } from '../lib/api'
 import type { InvestigationLog } from '../lib/types'
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import { cn, riskColor } from '../lib/utils'
+import { InvestigationReport } from '../components/InvestigationReport'
 
 const LIMITS = [20, 50, 100]
 
@@ -21,9 +22,31 @@ function formatTimestamp(iso: string): { date: string; time: string } {
 }
 
 export function HistoryPage() {
+  const [searchParams] = useSearchParams()
+  const reportId = searchParams.get('report')
+  return reportId !== null ? <SavedReport id={reportId} /> : <HistoryList />
+}
+
+function SavedReport({ id }: { id: string }) {
+  const t = useT()
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['investigation', id],
+    queryFn: () => api.getInvestigation(id),
+    retry: false,
+  })
+  return (
+    <div className="space-y-8">
+      <Link to="/history" className="font-mono text-sm underline">← {t('history.title')}</Link>
+      {isLoading && <p role="status">{t('history.loading')}</p>}
+      {error && <p role="alert" className="text-risk-high">{t('suspicious.errorPrefix')}: {error.message}</p>}
+      {data && <InvestigationReport report={data} />}
+    </div>
+  )
+}
+
+function HistoryList() {
   const t = useT()
   const [limit, setLimit] = useState(20)
-  const navigate = useNavigate()
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['investigations', limit],
@@ -60,7 +83,7 @@ export function HistoryPage() {
               'px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-opacity',
               i > 0 && 'border-l-[1.5px] border-text-primary',
               limit === n
-                ? 'bg-text-primary text-base'
+                ? 'bg-text-primary text-inverse'
                 : 'text-text-primary hover:opacity-70',
             )}
           >
@@ -88,7 +111,7 @@ export function HistoryPage() {
           </div>
         )}
         {data && data.length > 0 && (
-          <HistoryTable rows={data} onPick={(id) => navigate(`/?tx=${id}`)} />
+          <HistoryTable rows={data} />
         )}
       </div>
     </div>
@@ -97,16 +120,15 @@ export function HistoryPage() {
 
 interface TableProps {
   rows: InvestigationLog[]
-  onPick: (id: string) => void
 }
 
-function HistoryTable({ rows, onPick }: TableProps) {
+function HistoryTable({ rows }: TableProps) {
   const t = useT()
   return (
-    <div className="border-[1.5px] border-text-primary">
+    <div className="overflow-x-auto border-[1.5px] border-text-primary">
       <table className="w-full text-sm">
         <thead>
-          <tr className="bg-text-primary text-base font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-left">
+          <tr className="bg-text-primary text-inverse font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-left">
             <th className="px-4 py-2.5 w-[140px]">{t('history.col.timestamp')}</th>
             <th className="px-4 py-2.5">{t('history.col.transaction')}</th>
             <th className="px-4 py-2.5 text-right w-[80px]">{t('history.col.score')}</th>
@@ -121,9 +143,8 @@ function HistoryTable({ rows, onPick }: TableProps) {
             return (
               <tr
                 key={row.id}
-                onClick={() => onPick(row.transaction_id)}
                 className={cn(
-                  'group cursor-pointer transition-colors hover:bg-highlight',
+                  'group transition-colors hover:bg-highlight',
                   idx > 0 && 'border-t border-border-muted',
                 )}
               >
@@ -132,9 +153,9 @@ function HistoryTable({ rows, onPick }: TableProps) {
                   <div className="text-text-muted">{date}</div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="font-mono text-[12.5px] text-text-primary font-medium">
+                  <Link to={`/history?report=${row.id}`} className="font-mono text-[12.5px] text-text-primary font-medium underline underline-offset-4">
                     {row.transaction_id}
-                  </span>
+                  </Link>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <span className={cn('font-display text-[20px] font-extrabold -tracking-[0.03em]', c.text)}>

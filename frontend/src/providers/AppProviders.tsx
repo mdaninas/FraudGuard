@@ -1,24 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { translate } from '../lib/i18n'
 import type { Lang, TKey } from '../lib/i18n'
-
-export type Theme = 'system' | 'light' | 'dark'
-type ResolvedTheme = 'light' | 'dark'
-
-interface AppContextValue {
-  theme: Theme
-  resolvedTheme: ResolvedTheme
-  setTheme: (theme: Theme) => void
-  toggleTheme: () => void
-
-  lang: Lang
-  setLang: (lang: Lang) => void
-  t: (key: TKey, vars?: Record<string, string | number>) => string
-}
-
-const AppContext = createContext<AppContextValue | null>(null)
+import { AppContext } from './AppContext'
+import type { ResolvedTheme, Theme } from './AppContext'
 
 const THEME_KEY = 'fg.theme'
 const LANG_KEY = 'fg.lang'
@@ -78,7 +64,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   )
   const setLang = useCallback((next: Lang) => setLangState(next), [])
 
-  const value = useMemo<AppContextValue>(
+  const value = useMemo(
     () => ({
       theme,
       resolvedTheme,
@@ -86,20 +72,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
       toggleTheme,
       lang,
       setLang,
-      t: (key, vars) => translate(lang, key, vars),
+      t: (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars),
     }),
     [theme, resolvedTheme, lang, setTheme, toggleTheme, setLang],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
-}
-
-export function useApp(): AppContextValue {
-  const ctx = useContext(AppContext)
-  if (!ctx) throw new Error('useApp must be used inside <AppProviders>')
-  return ctx
-}
-
-export function useT() {
-  return useApp().t
 }

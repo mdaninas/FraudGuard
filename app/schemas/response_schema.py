@@ -57,6 +57,7 @@ class InvestigationLogItem(BaseModel):
     risk_level: RiskLevel
     flagged: bool
     review_required: bool
+    flagged_by: str = "rule_based_risk_scoring_engine"
     suspicious_factors: list[str]
     policy_references: list[str]
     recommended_actions: list[str]

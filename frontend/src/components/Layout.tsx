@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 
-import { useT } from '../providers/AppProviders'
+import { useT } from '../providers/AppContext'
 import { cn } from '../lib/utils'
 import { LanguageToggle } from './LanguageToggle'
 import { ThemeToggle } from './ThemeToggle'
@@ -24,7 +24,7 @@ export function Layout() {
   return (
     <div className="flex min-h-full flex-col bg-base">
       {/* Masthead — black bar, mono nav, orange accent dot on logo */}
-      <header className="bg-text-primary text-base">
+      <header className="bg-text-primary text-inverse">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-8 py-3.5">
           <NavLink to="/" className="flex items-baseline gap-5 min-w-0">
             <span className="font-display text-[22px] font-extrabold -tracking-[0.02em] whitespace-nowrap">
@@ -83,7 +83,7 @@ export function Layout() {
       </main>
 
       {/* Footer — black bar, mono uppercase */}
-      <footer className="bg-text-primary text-base">
+      <footer className="bg-text-primary text-inverse">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-8 py-2 font-mono text-[10px] tracking-[0.16em]">
           <span>{t('layout.footer')}</span>
           <span className="font-mono opacity-70">{today()}</span>

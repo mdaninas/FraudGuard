@@ -5,6 +5,8 @@ The LLM fills only the explanation parts of the investigation report
 override the deterministic scoring engine's decision.
 """
 
+from typing import Literal
+
 from anthropic import APIError, APITimeoutError
 from langchain_anthropic import ChatAnthropic
 from pydantic import BaseModel, Field
@@ -81,6 +83,7 @@ def generate_report(
     transaction: dict,
     risk_result: dict,
     policy_snippets: list[dict],
+    language: Literal["en", "id"] = "en",
 ) -> LLMReportPart:
     llm = _build_llm().with_structured_output(LLMReportPart)
 
@@ -93,4 +96,9 @@ def generate_report(
         f"Policy snippets:\n"
         + ("\n".join(snippet_lines) if snippet_lines else "(none retrieved)")
     )
-    return llm.invoke([("system", SYSTEM_PROMPT), ("user", user_msg)])
+    language_name = {"en": "English", "id": "Bahasa Indonesia"}[language]
+    system_prompt = SYSTEM_PROMPT + (
+        f"\nWrite all explanation fields in {language_name}. "
+        "Keep policy source names in square brackets unchanged."
+    )
+    return llm.invoke([("system", system_prompt), ("user", user_msg)])
