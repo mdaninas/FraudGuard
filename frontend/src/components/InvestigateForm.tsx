@@ -1,9 +1,8 @@
-import { Loader2 } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../providers/AppContext'
 import type { TKey } from '../lib/i18n'
-import { cn } from '../lib/utils'
 
 const SAMPLES: { id: string; key: TKey }[] = [
   { id: '1000028', key: 'form.sample.highFraud' },
@@ -63,12 +62,10 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
           e.preventDefault()
           submit(value)
         }}
-        className="flex flex-col sm:flex-row items-stretch"
+        className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 shadow-card transition-colors focus-within:border-accent sm:flex-row"
       >
-        <div className="min-w-0 flex-1 flex items-center gap-3 border-[1.5px] border-text-primary sm:border-r-0 bg-surface px-4 py-3">
-          <span className="font-mono text-[11px] tracking-[0.14em] text-text-muted whitespace-nowrap">
-            TXN&nbsp;ID
-          </span>
+        <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
+          <Search className="size-5 shrink-0 text-text-muted" strokeWidth={2} />
           <input
             ref={inputRef}
             type="text"
@@ -76,7 +73,7 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={t('form.placeholder')}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[16px] placeholder:text-text-faint focus:outline-none"
+            className="h-12 min-w-0 flex-1 bg-transparent text-base tabular-nums placeholder:text-text-muted focus:outline-none"
             disabled={isLoading}
             autoComplete="off"
             spellCheck={false}
@@ -85,42 +82,25 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
         <button
           type="submit"
           disabled={isLoading || !value.trim()}
-          className={cn(
-            'flex items-center justify-center gap-2 bg-text-primary text-inverse px-6 py-3 font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition-opacity',
-            'hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed',
-          )}
+          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-[15px] font-semibold text-on-accent transition-colors hover:bg-accent-strong disabled:cursor-not-allowed disabled:bg-sunken disabled:text-text-muted"
         >
-          {isLoading ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" />
-              <span>{t('form.processing')}</span>
-            </>
-          ) : (
-            <>
-              <span>{t('form.investigate')}</span>
-              <span>→</span>
-            </>
-          )}
+          {isLoading && <Loader2 className="size-4 animate-spin" />}
+          {t(isLoading ? 'form.processing' : 'form.investigate')}
         </button>
       </form>
 
-      <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-2">
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
-          {t('form.trySample')}
-        </span>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[13px] text-text-muted">{t('form.trySample')}</span>
         {SAMPLES.map((sample) => (
           <button
             key={sample.id}
             type="button"
             disabled={isLoading}
             onClick={() => submit(sample.id)}
-            className="group flex items-baseline gap-1.5 text-[12px] text-text-secondary transition-colors hover:text-text-primary disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-50"
           >
-            <span className="font-mono text-accent font-bold">{sample.id}</span>
-            <span className="text-text-muted">·</span>
-            <span className="underline decoration-text-faint decoration-1 underline-offset-2 group-hover:decoration-text-primary">
-              {t(sample.key)}
-            </span>
+            <span className="font-semibold tabular-nums">{sample.id}</span>
+            <span className="text-text-muted">{t(sample.key)}</span>
           </button>
         ))}
       </div>

@@ -1,60 +1,38 @@
 import type { RiskLevel } from '../lib/types'
 import { useT } from '../providers/AppContext'
-import type { TKey } from '../lib/i18n'
 import { cn, riskColor } from '../lib/utils'
 
 interface Props {
   score: number
   level: RiskLevel
-  size?: 'sm' | 'md' | 'lg'
 }
 
-const LEVEL_KEY: Record<RiskLevel, TKey> = {
-  Low: 'risk.low',
-  Medium: 'risk.medium',
-  High: 'risk.high',
-}
-
-const NUMBER_SIZE = {
-  sm: 'text-[80px]',
-  md: 'text-[96px] sm:text-[120px]',
-  lg: 'text-[120px] sm:text-[168px]',
-}
-
-const LABEL_SIZE = {
-  sm: 'text-[18px]',
-  md: 'text-[24px]',
-  lg: 'text-[28px]',
-}
-
-// Dossier: no ring. Hero score = giant numeric set in Inter Tight extrabold.
-// Kept the filename `ScoreRing` for import compatibility.
-export function ScoreRing({ score, level, size = 'lg' }: Props) {
+export function ScoreRing({ score, level }: Props) {
   const t = useT()
   const c = riskColor(level)
   const clamped = Math.max(0, Math.min(100, score))
 
   return (
-    <div className="flex items-baseline gap-3 leading-none">
-      <span
-        className={cn(
-          'font-display font-extrabold -tracking-[0.05em] transition-all duration-700 ease-out',
-          NUMBER_SIZE[size],
+    <div className="relative grid size-44 shrink-0 place-items-center">
+      <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" fill="none" strokeWidth="9" className="stroke-sunken" />
+        {clamped > 0 && (
+          <circle
+            cx="60"
+            cy="60"
+            r="52"
+            fill="none"
+            strokeWidth="9"
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={`${clamped} 100`}
+            className={cn('animate-arc', c.stroke)}
+          />
         )}
-      >
-        {clamped}
-      </span>
-      <div className="flex flex-col gap-1.5">
-        <div className="font-mono text-[12px] text-text-secondary">{t('score.suffix')}</div>
-        <div
-          className={cn(
-            'font-display font-extrabold uppercase -tracking-[0.02em]',
-            LABEL_SIZE[size],
-            c.text,
-          )}
-        >
-          {t(LEVEL_KEY[level])}
-        </div>
+      </svg>
+      <div className="text-center">
+        <div className="text-5xl leading-none font-bold tracking-tight tabular-nums">{clamped}</div>
+        <div className="mt-1.5 text-[13px] text-text-muted">{t('score.suffix')}</div>
       </div>
     </div>
   )

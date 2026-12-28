@@ -5,29 +5,32 @@ import type { TKey } from '../lib/i18n'
 
 interface Props {
   level: RiskLevel
+  /** Replaces the default "High risk" text, keeping the level's colour. */
+  label?: string
   className?: string
 }
 
 const LEVEL_KEY: Record<RiskLevel, TKey> = {
-  Low: 'risk.low',
-  Medium: 'risk.medium',
-  High: 'risk.high',
+  Low: 'risk.badge.low',
+  Medium: 'risk.badge.medium',
+  High: 'risk.badge.high',
 }
 
-// Dossier-style: flat colored block, mono uppercase, no radius.
-export function RiskBadge({ level, className }: Props) {
+export function RiskBadge({ level, label, className }: Props) {
   const t = useT()
   const c = riskColor(level)
 
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white',
-        c.bgSolid,
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+        c.bg,
+        c.text,
         className,
       )}
     >
-      {t(LEVEL_KEY[level])} {t('risk.suffix')}
+      <span aria-hidden="true" className={cn('size-1.5 rounded-full', c.bgSolid)} />
+      {label ?? t(LEVEL_KEY[level])}
     </span>
   )
 }

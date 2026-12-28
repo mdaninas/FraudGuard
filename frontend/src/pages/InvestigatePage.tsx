@@ -1,12 +1,24 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  BookOpen,
+  CircleAlert,
+  Database,
+  FileCheck,
+  Gauge,
+  Loader2,
+  PenLine,
+} from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import { Card } from '../components/Card'
 import { InvestigateForm } from '../components/InvestigateForm'
 import { InvestigationReport } from '../components/InvestigationReport'
+import { PageHeader } from '../components/PageHeader'
 import { api, ApiError } from '../lib/api'
 import type { InvestigationReport as Report } from '../lib/types'
 import type { Lang } from '../lib/i18n'
+import { cn } from '../lib/utils'
 import { useApp, useT } from '../providers/AppContext'
 
 export function InvestigatePage() {
@@ -42,19 +54,8 @@ export function InvestigatePage() {
   }, [searchParams, lang, mutate])
 
   return (
-    <div className="space-y-10">
-      {/* Page header */}
-      <div>
-        <div className="font-mono text-[11px] tracking-[0.18em] uppercase text-text-primary mb-3">
-          01 / NEW INVESTIGATION
-        </div>
-        <h1 className="font-display text-[44px] sm:text-[56px] lg:text-[68px] font-extrabold -tracking-[0.04em] leading-[0.95] max-w-3xl text-balance">
-          {t('investigate.title')}.
-        </h1>
-        <p className="mt-4 max-w-2xl text-[15px] text-text-secondary leading-[1.5]">
-          {t('investigate.description')}
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader title={t('investigate.title')} description={t('investigate.description')} />
 
       <InvestigateForm
         onSubmit={handleSubmit}
@@ -64,62 +65,62 @@ export function InvestigatePage() {
 
       {mutation.isPending && <LoadingState id={lastQueried} />}
       {mutation.isError && <ErrorState error={mutation.error} id={lastQueried} />}
-      {mutation.isSuccess && !mutation.isPending && (
-        <div className="border-t-[1.5px] border-text-primary pt-8">
-          <InvestigationReport report={mutation.data} />
-        </div>
-      )}
+      {mutation.isSuccess && !mutation.isPending && <InvestigationReport report={mutation.data} />}
       {!mutation.isPending && !mutation.data && !mutation.error && <EmptyState />}
     </div>
+  )
+}
+
+const STEPS = [
+  { key: 'investigate.step.lookup', Icon: Database },
+  { key: 'investigate.step.score', Icon: Gauge },
+  { key: 'investigate.step.retrieve', Icon: BookOpen },
+  { key: 'investigate.step.generate', Icon: PenLine },
+  { key: 'investigate.step.compose', Icon: FileCheck },
+] as const
+
+function Steps({ active = false }: { active?: boolean }) {
+  const t = useT()
+  return (
+    <ol className="grid gap-x-4 gap-y-3 sm:grid-cols-5">
+      {STEPS.map(({ key, Icon }, i) => (
+        <li
+          key={key}
+          className={cn('flex items-center gap-3 sm:flex-col sm:items-start', active && 'animate-pulse')}
+          style={active ? { animationDelay: `${i * 200}ms` } : undefined}
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+            <Icon className="size-[18px]" strokeWidth={2} />
+          </span>
+          <span className="text-sm leading-snug font-medium text-text-secondary">{t(key)}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
 function EmptyState() {
   const t = useT()
   return (
-    <div className="border-t-[1.5px] border-text-primary pt-6">
-      <div className="font-mono text-[10px] tracking-[0.16em] uppercase text-text-muted">
-        {t('investigate.standby')}
-      </div>
-      <p className="mt-2 text-[14px] text-text-secondary">{t('investigate.empty')}</p>
-    </div>
+    <Card>
+      <p className="mb-5 text-[15px] text-text-secondary">{t('investigate.empty')}</p>
+      <Steps />
+    </Card>
   )
 }
 
 function LoadingState({ id }: { id: string | null }) {
   const t = useT()
-  const steps = [
-    t('investigate.step.lookup'),
-    t('investigate.step.score'),
-    t('investigate.step.retrieve'),
-    t('investigate.step.generate'),
-    t('investigate.step.compose'),
-  ]
   return (
-    <div className="border-t-[1.5px] border-text-primary pt-6 animate-shimmer">
-      <div className="font-mono text-[10px] tracking-[0.16em] uppercase text-text-muted mb-4">
-        {t('investigate.loadingPrefix')}{' '}
-        <span className="text-accent">{id ?? '—'}</span>
-      </div>
-      <ol className="space-y-0">
-        {steps.map((label, i) => (
-          <li
-            key={label}
-            className="flex items-center gap-4 py-2.5 border-b border-border-muted last:border-b-0"
-          >
-            <span className="font-mono text-[10px] text-text-muted w-7">
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <span
-              className={`size-3.5 border-[1.5px] border-text-primary shrink-0 ${
-                i < 2 ? 'bg-text-primary' : i === 2 ? 'bg-accent' : 'bg-transparent'
-              }`}
-            />
-            <span className="text-[13.5px]">{label}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <Card>
+      <p role="status" className="mb-5 flex items-center gap-2.5 text-[15px] font-semibold">
+        <Loader2 className="size-4 animate-spin text-accent" />
+        <span>
+          {t('investigate.loadingPrefix')} <span className="tabular-nums">{id ?? '—'}</span>
+        </span>
+      </p>
+      <Steps active />
+    </Card>
   )
 }
 
@@ -127,25 +128,18 @@ function ErrorState({ error, id }: { error: ApiError; id: string | null }) {
   const t = useT()
   const isNotFound = error.status === 404
   return (
-    <div className="border-t-[1.5px] border-risk-high pt-4">
-      <div className="font-mono text-[11px] tracking-[0.18em] uppercase text-risk-high mb-3">
-        ERROR {error.status || '???'} / {isNotFound ? 'TXN NOT FOUND' : 'INVESTIGATION FAILED'}
+    <div role="alert" className="flex gap-4 rounded-2xl bg-risk-high-soft p-5 sm:p-6">
+      <CircleAlert className="mt-0.5 size-5 shrink-0 text-risk-high" strokeWidth={2} />
+      <div className="min-w-0">
+        <h2 className="text-base font-semibold">
+          {t(isNotFound ? 'investigate.errorNotFound' : 'investigate.errorGeneric')}
+        </h2>
+        <p className="mt-1 text-[15px] leading-relaxed break-words text-text-secondary">
+          {isNotFound
+            ? `${t('investigate.errorNotFoundDetail')} ${id ?? ''}.`
+            : `${error.message}${error.status ? ` (${error.status})` : ''}`}
+        </p>
       </div>
-      <h2 className="font-display text-[28px] sm:text-[36px] font-extrabold -tracking-[0.035em] leading-[1.0] max-w-2xl text-balance">
-        {isNotFound ? (
-          <>
-            {t('investigate.errorNotFound')}{' '}
-            <span className="bg-risk-high text-white px-2">{id ?? '?'}</span>.
-          </>
-        ) : (
-          t('investigate.errorGeneric')
-        )}
-      </h2>
-      <p className="mt-3 text-[14px] text-text-secondary max-w-2xl">
-        {isNotFound
-          ? `${t('investigate.errorNotFoundDetail')} ${id ?? ''}.`
-          : error.message}
-      </p>
     </div>
   )
 }

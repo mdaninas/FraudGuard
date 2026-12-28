@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import { Check, Info } from 'lucide-react'
 import { useState } from 'react'
 
-import { SectionLabel } from '../components/SectionLabel'
-import { StatBlock } from '../components/StatBlock'
+import { Card } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
+import { ErrorLine, LoadingLine } from '../components/StatusLine'
 import { ApiError, api } from '../lib/api'
 import type { EvaluationResult, ScoringEngine } from '../lib/types'
 import { useT } from '../providers/AppContext'
@@ -22,54 +24,19 @@ export function EvaluatePage() {
   const mlNotTrained = isError && error instanceof ApiError && error.status === 503
 
   return (
-    <div className="space-y-10">
-      {/* Header */}
-      <div>
-        <div className="border-b-[1.5px] border-text-primary pb-3 flex flex-wrap items-baseline justify-between gap-3 font-mono text-[11px] tracking-[0.14em] uppercase">
-          <span>{t('evaluate.section')} · LABELED SET</span>
-          <span className="text-text-secondary">
-            ENGINE · {engine === 'rule' ? t('evaluate.engine.rule') : t('evaluate.engine.ml')}
-          </span>
-        </div>
-
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8">
-            <div className="font-mono text-[11px] tracking-[0.18em] uppercase text-text-primary mb-3">
-              01 / TUNING
-            </div>
-            <h1 className="font-display text-[40px] sm:text-[48px] lg:text-[56px] font-extrabold -tracking-[0.04em] leading-[0.95] text-balance">
-              {t('evaluate.title')}
-            </h1>
-            <p className="mt-4 max-w-2xl text-[14px] text-text-secondary leading-[1.55]">
-              {t('evaluate.description')}
-            </p>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <div className="pb-3">
+        <PageHeader title={t('evaluate.title')} description={t('evaluate.description')} />
       </div>
 
       <EngineToggle value={engine} onChange={setEngine} />
 
       <ThresholdSlider value={threshold} onChange={setThreshold} />
 
-      {isLoading && (
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-text-secondary">
-          {t('evaluate.loading')}
-        </p>
-      )}
-      {mlNotTrained && (
-        <div className="border-l-[3px] border-risk-high bg-surface p-5">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-risk-high mb-2">
-            ERROR
-          </div>
-          <p className="text-[13.5px] leading-[1.6] text-text-primary">
-            {t('evaluate.engine.notTrained')}
-          </p>
-        </div>
-      )}
+      {isLoading && <LoadingLine text={t('evaluate.loading')} />}
+      {mlNotTrained && <ErrorLine text={t('evaluate.engine.notTrained')} />}
       {isError && !mlNotTrained && (
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-risk-high">
-          {t('evaluate.errorPrefix')}: {error.message}
-        </p>
+        <ErrorLine text={`${t('evaluate.errorPrefix')}: ${error.message}`} />
       )}
       {data && <MetricsView result={data} />}
     </div>
@@ -98,47 +65,52 @@ function EngineToggle({
   ]
 
   return (
-    <div>
-      <SectionLabel num="02" title={t('evaluate.engine.label')} />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-0 border-[1.5px] border-text-primary">
-        {options.map((opt, i) => {
-          const active = value === opt.id
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => onChange(opt.id)}
-              className={cn(
-                'text-left p-5 transition-colors',
-                i === 1 && 'border-t-[1.5px] md:border-t-0 md:border-l-[1.5px] border-text-primary',
-                active ? 'bg-text-primary text-inverse' : 'bg-surface text-text-primary hover:bg-highlight',
-              )}
-            >
-              <div className="flex items-baseline justify-between gap-3 mb-2">
-                <span className="font-display text-[20px] font-extrabold -tracking-[0.02em]">
-                  {opt.label}
-                </span>
-                {active && (
-                  <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-accent">
-                    ACTIVE
-                  </span>
-                )}
-              </div>
-              <p
+    <div role="group" aria-label={t('evaluate.engine.label')} className="grid gap-4 md:grid-cols-2">
+      {options.map((opt) => {
+        const active = value === opt.id
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => onChange(opt.id)}
+            aria-pressed={active}
+            className={cn(
+              'flex min-w-0 flex-col rounded-2xl border p-5 text-left shadow-card transition-colors sm:p-6',
+              active
+                ? 'border-accent bg-accent-soft'
+                : 'border-border bg-surface hover:border-accent',
+            )}
+          >
+            <span className="flex w-full items-center justify-between gap-3 text-base font-semibold">
+              {opt.label}
+              <span
+                aria-hidden="true"
                 className={cn(
-                  'text-[13px] leading-[1.55]',
-                  active ? 'opacity-80' : 'text-text-secondary',
+                  'grid size-5 place-items-center rounded-full',
+                  active ? 'bg-accent text-on-accent' : 'border-2 border-border',
                 )}
               >
-                {opt.desc}
-              </p>
-            </button>
-          )
-        })}
-      </div>
+                {active && <Check className="size-3" strokeWidth={3.5} />}
+              </span>
+            </span>
+            <span className="mt-2 text-sm leading-relaxed break-words text-text-secondary">
+              {opt.desc}
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }
+
+const T_MIN = 20
+const T_MAX = 90
+// Risk bands: Low < 40, Medium 40-69, High >= 70.
+const BANDS = [
+  { key: 'risk.low', span: 40 - T_MIN, tone: 'bg-risk-low' },
+  { key: 'risk.medium', span: 70 - 40, tone: 'bg-risk-medium' },
+  { key: 'risk.high', span: T_MAX - 70, tone: 'bg-risk-high' },
+] as const
 
 function ThresholdSlider({
   value,
@@ -150,88 +122,82 @@ function ThresholdSlider({
   const t = useT()
 
   return (
-    <div>
-      <SectionLabel
-        num="03"
-        title={t('evaluate.threshold.label')}
-        kicker="SCORE ≥ T → FLAGGED"
-      />
-      <div className="flex flex-col lg:flex-row lg:items-center gap-6">
-        <div className="font-display text-[80px] sm:text-[96px] font-extrabold -tracking-[0.05em] leading-[0.9] w-32 shrink-0">
+    <Card title={t('evaluate.threshold.label')} aside={`${t('evaluate.threshold.helpPrefix')} ${value}`}>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
+        <div className="text-5xl leading-none font-bold tracking-tight tabular-nums sm:w-20">
           {value}
         </div>
 
-        <div className="flex-1">
-          {/* Zone bars + track */}
-          <div className="relative h-9">
-            {/* zone markers */}
-            <div className="absolute left-0 top-3.5 h-2 w-[28.6%] bg-risk-low" />
-            <div className="absolute left-[28.6%] top-3.5 h-2 w-[42.8%] bg-risk-medium" />
-            <div className="absolute left-[71.4%] top-3.5 h-2 w-[28.6%] bg-risk-high" />
-            {/* slider input */}
+        <div className="min-w-0 flex-1">
+          <div className="relative h-6">
+            {/* Inset by half the thumb so each band lines up with the thumb centre. */}
+            <div className="absolute inset-x-3 top-2 flex h-2 gap-1">
+              {BANDS.map((band) => (
+                <div
+                  key={band.key}
+                  className={cn('rounded-full opacity-70', band.tone)}
+                  style={{ flex: `${band.span} 1 0` }}
+                />
+              ))}
+            </div>
             <input
               type="range"
               aria-label={t('evaluate.threshold.label')}
-              min={20}
-              max={90}
+              min={T_MIN}
+              max={T_MAX}
               value={value}
               onChange={(e) => onChange(Number(e.target.value))}
-              className="dossier-slider absolute inset-0 w-full"
-              style={{ height: '36px' }}
+              className="slider absolute inset-0 h-6 w-full rounded-full"
             />
           </div>
-          <div className="mt-4 flex justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-text-muted">
-            <span>20 · {t('risk.low').toUpperCase()}</span>
-            <span>{t('risk.medium').toUpperCase()}</span>
-            <span>{t('risk.high').toUpperCase()} · 90</span>
+          <div className="mt-2 flex gap-1 px-3 text-center text-[13px] font-medium text-text-secondary">
+            {BANDS.map((band) => (
+              <span key={band.key} style={{ flex: `${band.span} 1 0` }}>
+                {t(band.key)}
+              </span>
+            ))}
           </div>
-          <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-text-muted flex justify-between">
+          <div className="mt-2 flex justify-between gap-4 px-3 text-[13px] text-text-muted">
             <span>{t('evaluate.threshold.lo')}</span>
-            <span>{t('evaluate.threshold.hi')}</span>
+            <span className="text-right">{t('evaluate.threshold.hi')}</span>
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 
 function MetricsView({ result }: { result: EvaluationResult }) {
   const t = useT()
+  const metrics = [
+    { label: t('evaluate.metric.accuracy'), value: `${(result.accuracy * 100).toFixed(1)}%`, ratio: result.accuracy },
+    { label: t('evaluate.metric.precision'), value: `${(result.precision * 100).toFixed(1)}%`, ratio: result.precision },
+    { label: t('evaluate.metric.recall'), value: `${(result.recall * 100).toFixed(1)}%`, ratio: result.recall },
+    { label: t('evaluate.metric.f1'), value: result.f1.toFixed(2), ratio: result.f1 },
+  ]
   return (
-    <div className="space-y-10">
-      <div>
-        <SectionLabel num="04" title={t('evaluate.metrics.title')} />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatBlock
-            kicker={t('evaluate.metric.accuracy').toUpperCase()}
-            value={(result.accuracy * 100).toFixed(1)}
-            suffix="%"
-            size="md"
-          />
-          <StatBlock
-            kicker={t('evaluate.metric.precision').toUpperCase()}
-            value={(result.precision * 100).toFixed(1)}
-            suffix="%"
-            size="md"
-          />
-          <StatBlock
-            kicker={t('evaluate.metric.recall').toUpperCase()}
-            value={(result.recall * 100).toFixed(1)}
-            suffix="%"
-            size="md"
-          />
-          <StatBlock
-            kicker={t('evaluate.metric.f1').toUpperCase()}
-            value={result.f1.toFixed(2)}
-            size="md"
-          />
-        </div>
+    <>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {metrics.map((m) => (
+          <Card key={m.label}>
+            <div className="text-sm text-text-muted">{m.label}</div>
+            <div className="mt-1.5 text-[28px] leading-tight font-bold tracking-tight tabular-nums sm:text-[34px]">
+              {m.value}
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken">
+              <div
+                className="h-full rounded-full bg-accent transition-[width] duration-500"
+                style={{ width: `${m.ratio * 100}%` }}
+              />
+            </div>
+          </Card>
+        ))}
       </div>
 
       <ConfusionMatrix cm={result.confusion_matrix} total={result.rows_evaluated} />
 
       <Note engine={result.engine} />
-    </div>
+    </>
   )
 }
 
@@ -242,34 +208,23 @@ function Cell({
   tone,
 }: {
   label: string
-  value: number | string
+  value: string
   sub: string
-  tone: 'tp' | 'fp' | 'fn' | 'tn'
+  tone: 'good' | 'warn' | 'bad' | 'neutral'
 }) {
   const styles: Record<typeof tone, string> = {
-    tp: 'bg-risk-low text-white',
-    fp: 'bg-accent text-text-primary',
-    fn: 'bg-risk-high text-white',
-    tn: 'bg-surface text-text-primary border-[1.5px] border-text-primary',
+    good: 'bg-risk-low-soft text-risk-low',
+    warn: 'bg-risk-medium-soft text-risk-medium',
+    bad: 'bg-risk-high-soft text-risk-high',
+    neutral: 'bg-sunken text-text-primary',
   }
   return (
-    <div
-      className={cn(
-        'p-5 flex flex-col justify-between min-h-[168px]',
-        styles[tone],
-      )}
-    >
-      <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-        {label}
+    <div className={cn('min-w-0 self-stretch rounded-xl p-4 sm:p-5', styles[tone])}>
+      <div className="text-[13px] font-semibold">{label}</div>
+      <div className="mt-2 text-[26px] leading-tight font-bold tracking-tight tabular-nums sm:text-4xl">
+        {value}
       </div>
-      <div>
-        <div className="font-display text-[56px] sm:text-[72px] font-extrabold -tracking-[0.04em] leading-[0.9]">
-          {value}
-        </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.08em] mt-2 opacity-70">
-          {sub}
-        </div>
-      </div>
+      <div className="mt-1 text-[13px] text-text-secondary">{sub}</div>
     </div>
   )
 }
@@ -282,78 +237,62 @@ function ConfusionMatrix({
   total: number
 }) {
   const t = useT()
+  const share = (n: number) => `${((n / (total || 1)) * 100).toFixed(1)}% ${t('evaluate.cm.ofDataset')}`
+  const axis = 'text-[13px] font-medium text-text-muted'
 
   return (
-    <div>
-      <SectionLabel
-        num="05"
-        title={t('evaluate.cm.title')}
-        kicker={`N = ${formatNumber(total)}`}
-      />
-
-      <div
-        className="grid gap-0"
-        style={{
-          gridTemplateColumns: '120px 1fr 1fr',
-          gridTemplateRows: '32px 1fr 1fr',
-        }}
-      >
+    <Card
+      title={t('evaluate.cm.title')}
+      aside={`${formatNumber(total)} ${t('evaluate.hint.rows')}`}
+    >
+      <div className="grid grid-cols-[3.75rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
         <div />
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted text-center pb-2">
-          PREDICTED FRAUD
-        </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted text-center pb-2">
-          PREDICTED CLEAN
-        </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted flex items-center justify-center text-center">
-          ACTUAL
-          <br />
-          FRAUD
-        </div>
+        <div className={cn(axis, 'text-center')}>{t('evaluate.cm.predictedFraud')}</div>
+        <div className={cn(axis, 'text-center')}>{t('evaluate.cm.predictedClean')}</div>
+
+        <div className={axis}>{t('evaluate.cm.actualFraud')}</div>
         <Cell
           label={t('evaluate.cm.tp')}
           value={formatNumber(cm.true_positive)}
-          sub={`${((cm.true_positive / (total || 1)) * 100).toFixed(1)}% ${t('evaluate.cm.ofDataset')}`}
-          tone="tp"
+          sub={share(cm.true_positive)}
+          tone="good"
         />
         <Cell
           label={t('evaluate.cm.fn')}
           value={formatNumber(cm.false_negative)}
-          sub={t('evaluate.cm.fnSub').toUpperCase()}
-          tone="fn"
+          sub={t('evaluate.cm.fnSub')}
+          tone="bad"
         />
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted flex items-center justify-center text-center">
-          ACTUAL
-          <br />
-          CLEAN
-        </div>
+
+        <div className={axis}>{t('evaluate.cm.actualClean')}</div>
         <Cell
           label={t('evaluate.cm.fp')}
           value={formatNumber(cm.false_positive)}
-          sub={t('evaluate.cm.fpSub').toUpperCase()}
-          tone="fp"
+          sub={t('evaluate.cm.fpSub')}
+          tone="warn"
         />
         <Cell
           label={t('evaluate.cm.tn')}
           value={formatNumber(cm.true_negative)}
-          sub={`${((cm.true_negative / (total || 1)) * 100).toFixed(1)}% ${t('evaluate.cm.ofDataset')}`}
-          tone="tn"
+          sub={share(cm.true_negative)}
+          tone="neutral"
         />
       </div>
-    </div>
+    </Card>
   )
 }
 
 function Note({ engine }: { engine: ScoringEngine }) {
   const t = useT()
+  const isMl = engine === 'ml'
   return (
-    <aside className="border-l-[3px] border-accent bg-surface p-5">
-      <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent mb-2">
-        NOTE
-      </div>
-      <p className="text-[13.5px] leading-[1.6] text-text-primary">
-        <strong className="font-semibold">{t(engine === 'ml' ? 'evaluate.note.mlHeading' : 'evaluate.note.heading')}</strong>{' '}
-        {t(engine === 'ml' ? 'evaluate.note.mlBody' : 'evaluate.note.body')}
+    <aside className="flex gap-4 rounded-2xl bg-accent-soft p-5 sm:p-6">
+      <Info className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={2} />
+      <p className="max-w-3xl min-w-0 text-[15px] leading-relaxed text-text-secondary">
+        <strong className="font-semibold text-text-primary">
+          {t(isMl ? 'evaluate.note.mlHeading' : 'evaluate.note.heading')}
+        </strong>{' '}
+        {t(isMl ? 'evaluate.note.mlBody' : 'evaluate.note.body')}
       </p>
     </aside>
   )

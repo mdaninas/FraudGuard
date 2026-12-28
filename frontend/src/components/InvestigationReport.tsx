@@ -4,15 +4,17 @@ import type { InvestigationReport as Report } from '../lib/types'
 import { useT } from '../providers/AppContext'
 import type { TKey } from '../lib/i18n'
 import { cn, parsePolicyReference, riskColor } from '../lib/utils'
+import { Card } from './Card'
 import { RiskBadge } from './RiskBadge'
 import { ScoreRing } from './ScoreRing'
-import { SectionLabel } from './SectionLabel'
 
 interface Props {
   report: Report
+  /** Use h1 when the report is the whole page. */
+  headingAs?: 'h1' | 'h2'
 }
 
-export function InvestigationReport({ report }: Props) {
+export function InvestigationReport({ report, headingAs: Heading = 'h2' }: Props) {
   const t = useT()
   const c = riskColor(report.risk_level)
 
@@ -22,147 +24,113 @@ export function InvestigationReport({ report }: Props) {
       ? 'report.headlineReview'
       : 'report.headlineClear'
 
-  return (
-    <div>
-      {/* Meta strip */}
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-[1.5px] border-text-primary pb-3 mb-7 font-mono text-[11px] tracking-[0.14em] uppercase">
-        <span>CASE FILE №&nbsp;{report.transaction_id.slice(-5).padStart(5, '0')}</span>
-        <span className="text-text-secondary">{report.transaction_id}</span>
-        <span className="text-text-secondary">{report.flagged_by.toUpperCase().replace(/_/g, ' ')}</span>
-      </div>
+  const yesNo = (value: boolean) => t(value ? 'report.stat.yes' : 'report.stat.no')
+  const facts = [
+    { label: t('report.label.transaction'), value: report.transaction_id },
+    { label: t('report.stat.flagged'), value: yesNo(report.flagged) },
+    { label: t('report.stat.reviewNeeded'), value: yesNo(report.review_required) },
+    { label: t('report.stat.decisionSource'), value: report.flagged_by.replace(/_/g, ' ') },
+  ]
 
-      {/* Hero: headline + score */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-5 mb-10">
-        <div className="lg:col-span-7">
-          <div className="font-mono text-[11px] tracking-[0.18em] uppercase text-text-primary mb-3">
-            01 / {t('investigate.section').toUpperCase()}
-          </div>
-          <h1 className="font-display text-[40px] sm:text-[48px] lg:text-[56px] font-extrabold -tracking-[0.035em] leading-[0.98] text-balance">
-            {t(headlineKey)}
-          </h1>
-          <p className="mt-4 max-w-[42rem] text-[14px] leading-[1.55] text-text-secondary">
-            {t('report.summary')}
-          </p>
-          <div className="mt-5">
+  return (
+    <div className="animate-rise space-y-5">
+      <Card>
+        <div className="flex flex-col-reverse items-center gap-6 sm:flex-row sm:justify-between sm:gap-10">
+          <div className="min-w-0 self-stretch sm:self-auto">
             <RiskBadge level={report.risk_level} />
+            <Heading className="mt-3 text-[26px] leading-tight font-bold tracking-tight text-balance sm:text-[30px]">
+              {t(headlineKey)}
+            </Heading>
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-text-secondary">
+              {t('report.summary')}
+            </p>
           </div>
+          <ScoreRing score={report.risk_score} level={report.risk_level} />
         </div>
 
-        <div className="lg:col-span-5 flex flex-col items-start lg:items-end justify-end">
-          <div className="font-mono text-[11px] tracking-[0.18em] uppercase text-text-primary mb-2">
-            {t('report.stat.flagged').toUpperCase()} · {report.flagged ? t('report.stat.yes').toUpperCase() : t('report.stat.no').toUpperCase()}
-          </div>
-          <ScoreRing score={report.risk_score} level={report.risk_level} size="lg" />
-          <div className="mt-3 font-mono text-[10px] tracking-[0.14em] uppercase text-text-muted">
-            {report.suspicious_factors.length}{' '}
-            {t(
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-5 lg:grid-cols-4">
+          {facts.map((fact) => (
+            <div key={fact.label} className="min-w-0">
+              <dt className="text-[13px] text-text-muted">{fact.label}</dt>
+              <dd className="mt-0.5 text-[15px] font-semibold break-words tabular-nums first-letter:uppercase">
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <div className="grid items-start gap-5 lg:grid-cols-5">
+        <div className="min-w-0 space-y-5 lg:col-span-3">
+          <Card title={t('report.card.assessment.title')}>
+            <p className="text-[15px] leading-[1.7] text-text-secondary">
+              {report.final_assessment}
+            </p>
+          </Card>
+
+          <Card title={t('report.card.actions.title')}>
+            {report.recommended_actions.length === 0 ? (
+              <Empty text={t('report.card.actions.empty')} />
+            ) : (
+              <ol className="space-y-3.5">
+                {report.recommended_actions.map((action, idx) => (
+                  <li key={idx} className="flex gap-3 text-[15px] leading-relaxed">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">
+                      {idx + 1}
+                    </span>
+                    <span className="min-w-0">{action}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+        </div>
+
+        <div className="min-w-0 space-y-5 lg:col-span-2">
+          <Card
+            title={t('report.card.factors.title')}
+            aside={`${report.suspicious_factors.length} ${t(
               report.suspicious_factors.length === 1
                 ? 'report.stat.signal'
                 : 'report.stat.signals',
-            ).toUpperCase()}
-            {' · '}
-            {report.review_required ? 'REVIEW REQUIRED' : 'ROUTINE'}
-          </div>
-        </div>
-      </div>
-
-      {/* Body: 12-col grid — narrative (5) · factors (4) · policy + actions (3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-5">
-        {/* Narrative — uses the LLM final assessment */}
-        <div className="lg:col-span-5 lg:border-r lg:border-text-primary lg:pr-5">
-          <SectionLabel
-            num="02"
-            title={t('report.card.assessment.title')}
-            kicker={t('report.card.assessment.subtitle').toUpperCase()}
-          />
-          <p className="text-[14px] leading-[1.6] text-text-primary">
-            {report.final_assessment}
-          </p>
-        </div>
-
-        {/* Factors */}
-        <div className="lg:col-span-4 lg:border-r lg:border-text-primary lg:pr-5">
-          <SectionLabel
-            num="03"
-            title={t('report.card.factors.title')}
-            kicker={`${report.suspicious_factors.length} HITS`}
-          />
-          {report.suspicious_factors.length === 0 ? (
-            <p className="text-[13px] text-text-muted">
-              {t('report.card.factors.empty')}
-            </p>
-          ) : (
-            <ul>
-              {report.suspicious_factors.map((factor, idx) => (
-                <li
-                  key={factor}
-                  className="flex items-start justify-between gap-3 py-2.5 border-b border-border-muted last:border-b-0"
-                >
-                  <div className="min-w-0">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-text-muted mb-0.5">
-                      F-{String(idx + 1).padStart(2, '0')}
-                    </div>
-                    <div className="text-[13px] leading-[1.4] text-text-primary">
-                      {factor}
-                    </div>
-                  </div>
-                  <span className={cn('font-display text-[22px] font-extrabold -tracking-[0.03em] shrink-0', c.text)}>
-                    +
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Policy + Actions */}
-        <div className="lg:col-span-3 space-y-7">
-          <div>
-            <SectionLabel
-              num="04"
-              title={t('report.card.policy.title')}
-              size="sm"
-            />
-            {report.policy_references.length === 0 ? (
-              <p className="text-[13px] text-text-muted">
-                {t('report.card.policy.empty')}
-              </p>
+            )}`}
+          >
+            {report.suspicious_factors.length === 0 ? (
+              <Empty text={t('report.card.factors.empty')} />
             ) : (
-              <div className="space-y-3.5">
+              <ul className="space-y-3">
+                {report.suspicious_factors.map((factor) => (
+                  <li key={factor} className="flex gap-3 text-[15px] leading-relaxed">
+                    <span
+                      aria-hidden="true"
+                      className={cn('mt-2 size-2 shrink-0 rounded-full', c.bgSolid)}
+                    />
+                    <span className="min-w-0">{factor}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card title={t('report.card.policy.title')}>
+            {report.policy_references.length === 0 ? (
+              <Empty text={t('report.card.policy.empty')} />
+            ) : (
+              <div className="space-y-5">
                 {report.policy_references.map((ref, idx) => (
                   <PolicyItem key={idx} reference={ref} />
                 ))}
               </div>
             )}
-          </div>
-
-          <div>
-            <SectionLabel
-              num="05"
-              title={t('report.card.actions.title')}
-              size="sm"
-            />
-            {report.recommended_actions.length === 0 ? (
-              <p className="text-[13px] text-text-muted">
-                {t('report.card.actions.empty')}
-              </p>
-            ) : (
-              <ol className="space-y-1.5">
-                {report.recommended_actions.map((action, idx) => (
-                  <li key={idx} className="flex gap-2.5 py-1 text-[12.5px] leading-[1.5]">
-                    <span className="font-mono font-bold text-accent shrink-0">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span className="text-text-primary">{action}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          </Card>
         </div>
       </div>
     </div>
   )
+}
+
+function Empty({ text }: { text: string }) {
+  return <p className="text-[15px] text-text-muted">{text}</p>
 }
 
 function PolicyItem({ reference }: { reference: string }) {
@@ -172,12 +140,12 @@ function PolicyItem({ reference }: { reference: string }) {
 
   return (
     <div>
-      <span className="inline-block bg-text-primary text-inverse px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.10em]">
+      <span className="inline-block rounded-md bg-sunken px-2 py-0.5 text-xs font-semibold text-text-secondary">
         {source ?? t('report.card.policy.fallback')}
       </span>
       <p
         className={cn(
-          'mt-1.5 text-[12.5px] leading-[1.5] text-text-secondary',
+          'mt-2 text-sm leading-relaxed text-text-secondary',
           !expanded && 'line-clamp-3',
         )}
       >
@@ -186,7 +154,7 @@ function PolicyItem({ reference }: { reference: string }) {
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="mt-1 font-mono text-[10px] uppercase tracking-[0.10em] text-accent hover:text-accent-bright transition-colors"
+        className="mt-1.5 text-[13px] font-semibold text-accent transition-colors hover:text-accent-strong"
       >
         {expanded ? t('report.policy.showLess') : t('report.policy.showMore')}
       </button>

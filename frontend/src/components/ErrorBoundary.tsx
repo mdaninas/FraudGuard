@@ -35,10 +35,10 @@ export class ErrorBoundary extends Component<Props, State> {
 function FallbackUI({ error }: { error?: Error }) {
   const t = useT()
   return (
-    <div className="grid min-h-screen place-items-center bg-base p-6">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6">
+    <div className="grid min-h-screen place-items-center bg-canvas p-6">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-md border border-risk-high/40 bg-risk-high-soft text-risk-high">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-risk-high-soft text-risk-high">
             <AlertTriangle className="size-5" strokeWidth={2} />
           </div>
           <div className="flex-1">
@@ -47,14 +47,14 @@ function FallbackUI({ error }: { error?: Error }) {
             </h2>
             <p className="mt-1 text-sm text-text-secondary">{t('error.boundary.body')}</p>
             {error?.message && (
-              <pre className="mt-3 max-h-32 overflow-auto rounded-md border border-border bg-base px-3 py-2 font-mono text-[12px] text-text-muted">
+              <pre className="mt-3 max-h-32 overflow-auto rounded-xl bg-sunken px-3 py-2 font-mono text-[12px] text-text-muted">
                 {error.message}
               </pre>
             )}
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-4 inline-flex items-center rounded-md bg-accent px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-accent-bright"
+              className="mt-4 inline-flex items-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-strong"
             >
               {t('error.boundary.reload')}
             </button>

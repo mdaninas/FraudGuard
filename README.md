@@ -222,12 +222,12 @@ container restart.
 
 ### Catatan frontend
 
-- **Design language**: Dossier — Swiss grid, ink black pada kertas
-  newsprint (`#ecebe7`), Inter Tight extrabold untuk display, JetBrains
-  Mono untuk meta/label, satu accent orange `#ff5b1f` digunakan terbatas
-  sebagai pointer. Tanpa radius, tanpa shadow. Border 1.5px solid hitam.
+- **Design language**: latar netral terang (`#f7f7f8`), kartu putih
+  bersudut bulat dengan bayangan tipis, satu font (Plus Jakarta Sans),
+  dan satu accent biru `#2f5be0`. Hijau, kuning, dan merah hanya dipakai
+  untuk tingkat risiko dan hasil evaluasi.
 - **Theme**: Tailwind v4 `@theme inline` dengan light sebagai default
-  (paper) dan dark sebagai variant inverted. Class `.dark` pada `<html>`
+  dan dark sebagai variant. Class `.dark` pada `<html>`
   menukar CSS variable. Initial state diterapkan inline script di
   `index.html` untuk mencegah flash.
 - **i18n**: hook ringan (`useT()`) plus dictionary flat di
@@ -509,12 +509,12 @@ container restarts.
 
 ### Frontend notes
 
-- **Design language**: Dossier — Swiss grid, ink black on newsprint
-  paper (`#ecebe7`), Inter Tight extrabold for display, JetBrains Mono
-  for meta/labels, a single orange accent `#ff5b1f` used sparingly as a
-  pointer. No radius, no shadow. 1.5px solid black borders throughout.
+- **Design language**: light neutral background (`#f7f7f8`), white
+  rounded cards with a soft shadow, one typeface (Plus Jakarta Sans), and
+  one blue accent `#2f5be0`. Green, amber, and red are reserved for risk
+  levels and evaluation outcomes.
 - **Theme**: Tailwind v4 `@theme inline` with light as the default
-  (paper) and dark as an inverted variant. The `.dark` class on `<html>`
+  and dark as a variant. The `.dark` class on `<html>`
   swaps CSS variables. Initial state is applied by an inline script in
   `index.html` to prevent flash.
 - **i18n**: a small `useT()` hook plus a flat dictionary in

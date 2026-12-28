@@ -15,7 +15,7 @@ const en = {
   'investigate.title': 'Look up a transaction',
   'investigate.description':
     'Search by transaction ID. The system computes a risk score, retrieves matching policy references, and drafts a written report.',
-  'investigate.empty': 'Type an ID, or pick a sample below to start.',
+  'investigate.empty': 'Type an ID, or pick a sample above to start.',
   'investigate.loadingPrefix': 'Processing',
   'investigate.loadingSuffix':
     '— data lookup, scoring, policy retrieval, and report drafting.',
@@ -36,7 +36,9 @@ const en = {
   'risk.low': 'Low',
   'risk.medium': 'Medium',
   'risk.high': 'High',
-  'risk.suffix': 'risk',
+  'risk.badge.low': 'Low risk',
+  'risk.badge.medium': 'Medium risk',
+  'risk.badge.high': 'High risk',
 
   'score.suffix': 'of 100',
 
@@ -74,6 +76,7 @@ const en = {
   'suspicious.description':
     'Ranked by anomaly, device, and velocity signals, then scored by the rules engine. Select a row to open the full investigation.',
   'suspicious.topN': 'Top {n}',
+  'suspicious.open': 'Investigate {id}',
   'suspicious.loading': 'Loading…',
   'suspicious.errorPrefix': 'Failed to load',
   'suspicious.col.transaction': 'Transaction',
@@ -107,6 +110,10 @@ const en = {
   'evaluate.cm.fp': 'False positive',
   'evaluate.cm.fn': 'False negative',
   'evaluate.cm.tn': 'True negative',
+  'evaluate.cm.predictedFraud': 'Predicted fraud',
+  'evaluate.cm.predictedClean': 'Predicted clean',
+  'evaluate.cm.actualFraud': 'Actually fraud',
+  'evaluate.cm.actualClean': 'Actually clean',
   'evaluate.cm.ofDataset': 'of dataset',
   'evaluate.note.heading': 'Why is recall low?',
   'evaluate.note.mlHeading': 'This evaluation includes training data.',
@@ -136,7 +143,6 @@ const en = {
   'history.limitN': 'Latest {n}',
   'history.loading': 'Loading…',
 
-  'investigate.standby': 'STANDING BY',
   'investigate.step.lookup': 'Pull transaction record',
   'investigate.step.score': 'Compute risk score',
   'investigate.step.retrieve': 'Retrieve policy excerpts',
@@ -171,7 +177,7 @@ const id: typeof en = {
   'investigate.title': 'Cari transaksi',
   'investigate.description':
     'Cari berdasarkan ID transaksi. Sistem menghitung skor risiko, menarik referensi kebijakan, dan menyusun laporan tertulis.',
-  'investigate.empty': 'Ketik ID atau pilih contoh di bawah untuk memulai.',
+  'investigate.empty': 'Ketik ID atau pilih contoh di atas untuk memulai.',
   'investigate.loadingPrefix': 'Memproses',
   'investigate.loadingSuffix':
     '— pencarian data, skor, retrieval kebijakan, dan penyusunan laporan.',
@@ -192,7 +198,9 @@ const id: typeof en = {
   'risk.low': 'Rendah',
   'risk.medium': 'Sedang',
   'risk.high': 'Tinggi',
-  'risk.suffix': 'risiko',
+  'risk.badge.low': 'Risiko rendah',
+  'risk.badge.medium': 'Risiko sedang',
+  'risk.badge.high': 'Risiko tinggi',
 
   'score.suffix': 'dari 100',
 
@@ -230,6 +238,7 @@ const id: typeof en = {
   'suspicious.description':
     'Diurutkan berdasarkan sinyal anomaly, device, dan velocity, lalu di-skor oleh mesin aturan. Klik salah satu baris untuk membuka investigasi lengkap.',
   'suspicious.topN': '{n} teratas',
+  'suspicious.open': 'Investigasi {id}',
   'suspicious.loading': 'Memuat…',
   'suspicious.errorPrefix': 'Gagal memuat',
   'suspicious.col.transaction': 'Transaksi',
@@ -263,6 +272,10 @@ const id: typeof en = {
   'evaluate.cm.fp': 'Salah positif',
   'evaluate.cm.fn': 'Salah negatif',
   'evaluate.cm.tn': 'Benar negatif',
+  'evaluate.cm.predictedFraud': 'Diprediksi fraud',
+  'evaluate.cm.predictedClean': 'Diprediksi bersih',
+  'evaluate.cm.actualFraud': 'Aslinya fraud',
+  'evaluate.cm.actualClean': 'Aslinya bersih',
   'evaluate.cm.ofDataset': 'dari total',
   'evaluate.note.heading': 'Kenapa recall rendah?',
   'evaluate.note.mlHeading': 'Evaluasi ini mencakup data pelatihan.',
@@ -292,7 +305,6 @@ const id: typeof en = {
   'history.limitN': '{n} terakhir',
   'history.loading': 'Memuat…',
 
-  'investigate.standby': 'MENUNGGU',
   'investigate.step.lookup': 'Ambil data transaksi',
   'investigate.step.score': 'Hitung skor risiko',
   'investigate.step.retrieve': 'Tarik kutipan kebijakan',

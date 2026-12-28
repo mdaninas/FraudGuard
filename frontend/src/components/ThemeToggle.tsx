@@ -17,7 +17,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className="grid size-8 place-items-center border border-inverse/40 text-inverse/80 transition-colors hover:border-inverse hover:text-inverse"
+      className="grid size-9 place-items-center rounded-xl text-text-muted transition-colors hover:bg-sunken hover:text-text-primary"
     >
       <Icon className="size-4" strokeWidth={2} />
     </button>
