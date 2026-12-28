@@ -1,9 +1,10 @@
-import { ChartColumn, Eye, History, Search, ShieldCheck } from 'lucide-react'
+import { ChartColumn, Eye, History, Search } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { useT } from '../providers/AppContext'
 import { cn } from '../lib/utils'
 import { LanguageToggle } from './LanguageToggle'
+import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 
 const NAV_ITEMS = [
@@ -21,9 +22,7 @@ export function Layout() {
       <header className="sticky top-0 z-10 border-b border-border bg-surface/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 sm:px-6">
           <NavLink to="/" className="flex h-16 items-center gap-2.5 rounded-lg">
-            <span className="grid size-8 place-items-center rounded-[10px] bg-accent text-on-accent">
-              <ShieldCheck className="size-[18px]" strokeWidth={2.25} />
-            </span>
+            <Logo className="size-9" />
             <span className="text-[17px] font-bold tracking-tight">FraudGuard</span>
           </NavLink>
 
