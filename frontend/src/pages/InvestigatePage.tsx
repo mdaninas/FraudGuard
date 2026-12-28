@@ -1,17 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  BookOpen,
-  CircleAlert,
-  Database,
-  FileCheck,
-  Gauge,
-  Loader2,
-  PenLine,
-} from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Card } from '../components/Card'
+import { Icon } from '../components/Icon'
 import { InvestigateForm } from '../components/InvestigateForm'
 import { InvestigationReport } from '../components/InvestigationReport'
 import { PageHeader } from '../components/PageHeader'
@@ -55,13 +47,17 @@ export function InvestigatePage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title={t('investigate.title')} description={t('investigate.description')} />
-
-      <InvestigateForm
-        onSubmit={handleSubmit}
-        isLoading={mutation.isPending}
-        defaultValue={lastQueried ?? ''}
-      />
+      <PageHeader
+        title={t('investigate.title')}
+        description={t('investigate.description')}
+        art="investigate"
+      >
+        <InvestigateForm
+          onSubmit={handleSubmit}
+          isLoading={mutation.isPending}
+          defaultValue={lastQueried ?? ''}
+        />
+      </PageHeader>
 
       {mutation.isPending && <LoadingState id={lastQueried} />}
       {mutation.isError && <ErrorState error={mutation.error} id={lastQueried} />}
@@ -72,29 +68,43 @@ export function InvestigatePage() {
 }
 
 const STEPS = [
-  { key: 'investigate.step.lookup', Icon: Database },
-  { key: 'investigate.step.score', Icon: Gauge },
-  { key: 'investigate.step.retrieve', Icon: BookOpen },
-  { key: 'investigate.step.generate', Icon: PenLine },
-  { key: 'investigate.step.compose', Icon: FileCheck },
+  'investigate.step.lookup',
+  'investigate.step.score',
+  'investigate.step.retrieve',
+  'investigate.step.generate',
+  'investigate.step.compose',
 ] as const
 
+/** The run drawn as one line; the last stop is the finished case file. */
 function Steps({ active = false }: { active?: boolean }) {
   const t = useT()
   return (
-    <ol className="grid gap-x-4 gap-y-3 sm:grid-cols-5">
-      {STEPS.map(({ key, Icon }, i) => (
-        <li
-          key={key}
-          className={cn('flex items-center gap-3 sm:flex-col sm:items-start', active && 'animate-pulse')}
-          style={active ? { animationDelay: `${i * 200}ms` } : undefined}
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <Icon className="size-[18px]" strokeWidth={2} />
-          </span>
-          <span className="text-sm leading-snug font-medium text-text-secondary">{t(key)}</span>
-        </li>
-      ))}
+    <ol className="grid sm:grid-cols-5">
+      {STEPS.map((key, i) => {
+        const last = i === STEPS.length - 1
+        return (
+          <li key={key} className="relative flex gap-4 pb-5 last:pb-0 sm:block sm:pr-4 sm:pb-0">
+            {!last && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2 left-[7px] h-full w-0.5 bg-border sm:top-[7px] sm:left-2 sm:h-0.5 sm:w-full"
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className={cn(
+                'relative mt-0.5 block size-4 shrink-0 rounded-full sm:mt-0',
+                last ? 'bg-spark' : 'bg-accent',
+                active && 'animate-pulse',
+              )}
+              style={active ? { animationDelay: `${i * 200}ms` } : undefined}
+            />
+            <span className="block text-sm leading-snug font-medium text-text-secondary sm:mt-3">
+              {t(key)}
+            </span>
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -102,10 +112,10 @@ function Steps({ active = false }: { active?: boolean }) {
 function EmptyState() {
   const t = useT()
   return (
-    <Card>
-      <p className="mb-5 text-[15px] text-text-secondary">{t('investigate.empty')}</p>
+    <div className="px-1 sm:px-10">
+      <p className="mb-6 text-[15px] text-text-secondary">{t('investigate.empty')}</p>
       <Steps />
-    </Card>
+    </div>
   )
 }
 
@@ -114,7 +124,7 @@ function LoadingState({ id }: { id: string | null }) {
   return (
     <Card>
       <p role="status" className="mb-5 flex items-center gap-2.5 text-[15px] font-semibold">
-        <Loader2 className="size-4 animate-spin text-accent" />
+        <Icon name="spinner" className="text-accent" />
         <span>
           {t('investigate.loadingPrefix')} <span className="tabular-nums">{id ?? '—'}</span>
         </span>
@@ -129,7 +139,7 @@ function ErrorState({ error, id }: { error: ApiError; id: string | null }) {
   const isNotFound = error.status === 404
   return (
     <div role="alert" className="flex gap-4 rounded-2xl bg-risk-high-soft p-5 sm:p-6">
-      <CircleAlert className="mt-0.5 size-5 shrink-0 text-risk-high" strokeWidth={2} />
+      <Icon name="alert" className="mt-0.5 text-risk-high" />
       <div className="min-w-0">
         <h2 className="text-base font-semibold">
           {t(isNotFound ? 'investigate.errorNotFound' : 'investigate.errorGeneric')}

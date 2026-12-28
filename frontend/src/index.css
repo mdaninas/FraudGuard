@@ -17,6 +17,9 @@
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
 
+  --color-spark: var(--spark);
+  --color-banner: var(--banner);
+
   --color-risk-low: var(--risk-low);
   --color-risk-low-soft: var(--risk-low-soft);
   --color-risk-medium: var(--risk-medium);
@@ -41,6 +44,8 @@
   --accent-strong: #2449bd;
   --accent-soft: #ebf0fe;
   --on-accent: #ffffff;
+  --spark: #f5a11f;
+  --banner: #2f5be0;
 
   --risk-low: #18794e;
   --risk-low-soft: #e6f5ed;
@@ -68,6 +73,8 @@
   --accent-strong: #a8beff;
   --accent-soft: #232c47;
   --on-accent: #10162b;
+  --spark: #ffb84d;
+  --banner: #2546ac;
 
   --risk-low: #5fcf97;
   --risk-low-soft: #17322a;

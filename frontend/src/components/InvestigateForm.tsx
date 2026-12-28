@@ -1,15 +1,15 @@
-import { Loader2, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../providers/AppContext'
 import type { TKey } from '../lib/i18n'
+import { Icon } from './Icon'
 
-const SAMPLES: { id: string; key: TKey }[] = [
-  { id: '1000028', key: 'form.sample.highFraud' },
-  { id: '1000205', key: 'form.sample.highNotFraud' },
-  { id: '1000015', key: 'form.sample.medium' },
-  { id: '1000001', key: 'form.sample.lowClean' },
-  { id: '1000033', key: 'form.sample.lowFraud' },
+const SAMPLES: { id: string; key: TKey; dot: string }[] = [
+  { id: '1000028', key: 'form.sample.highFraud', dot: 'bg-[#ff8f8f]' },
+  { id: '1000205', key: 'form.sample.highNotFraud', dot: 'bg-[#ff8f8f]' },
+  { id: '1000015', key: 'form.sample.medium', dot: 'bg-[#ffb84d]' },
+  { id: '1000001', key: 'form.sample.lowClean', dot: 'bg-[#7fe3b0]' },
+  { id: '1000033', key: 'form.sample.lowFraud', dot: 'bg-[#7fe3b0]' },
 ]
 
 interface Props {
@@ -62,10 +62,10 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
           e.preventDefault()
           submit(value)
         }}
-        className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 shadow-card transition-colors focus-within:border-accent sm:flex-row"
+        className="flex flex-col overflow-hidden rounded-2xl bg-surface text-text-primary focus-within:ring-4 focus-within:ring-white/35 sm:flex-row"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
-          <Search className="size-5 shrink-0 text-text-muted" strokeWidth={2} />
+        <div className="flex min-w-0 flex-1 items-center gap-3 px-5">
+          <Icon name="search" className="size-6" />
           <input
             ref={inputRef}
             type="text"
@@ -73,7 +73,7 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={t('form.placeholder')}
-            className="h-12 min-w-0 flex-1 bg-transparent text-base tabular-nums placeholder:text-text-muted focus:outline-none"
+            className="h-16 min-w-0 flex-1 bg-transparent text-lg font-medium tabular-nums placeholder:text-text-muted focus:outline-none"
             disabled={isLoading}
             autoComplete="off"
             spellCheck={false}
@@ -82,25 +82,26 @@ export function InvestigateForm({ defaultValue = '', onSubmit, isLoading }: Prop
         <button
           type="submit"
           disabled={isLoading || !value.trim()}
-          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-[15px] font-semibold text-on-accent transition-colors hover:bg-accent-strong disabled:cursor-not-allowed disabled:bg-sunken disabled:text-text-muted"
+          className="flex h-16 items-center justify-center gap-3 bg-[#ffb84d] px-8 text-base font-bold text-[#17181c] transition-colors hover:bg-[#ffc974] disabled:cursor-not-allowed disabled:text-[#17181c]/60"
         >
-          {isLoading && <Loader2 className="size-4 animate-spin" />}
+          {isLoading && <Icon name="spinner" />}
           {t(isLoading ? 'form.processing' : 'form.investigate')}
         </button>
       </form>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-[13px] text-text-muted">{t('form.trySample')}</span>
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <span className="text-sm text-white/75">{t('form.trySample')}</span>
         {SAMPLES.map((sample) => (
           <button
             key={sample.id}
             type="button"
             disabled={isLoading}
             onClick={() => submit(sample.id)}
-            className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+            className="group flex items-center gap-2 text-sm focus-visible:outline-white disabled:opacity-50"
           >
-            <span className="font-semibold tabular-nums">{sample.id}</span>
-            <span className="text-text-muted">{t(sample.key)}</span>
+            <span aria-hidden="true" className={`size-2 rounded-full ${sample.dot}`} />
+            <span className="font-semibold underline decoration-white/40 decoration-2 underline-offset-4 group-hover:decoration-white">{sample.id}</span>
+            <span className="text-white/75">{t(sample.key)}</span>
           </button>
         ))}
       </div>

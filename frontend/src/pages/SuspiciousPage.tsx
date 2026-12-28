@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { DataTable } from '../components/DataTable'
+import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
 import { RiskBadge } from '../components/RiskBadge'
 import { Segmented } from '../components/Segmented'
@@ -27,7 +27,7 @@ export function SuspiciousPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('suspicious.title')} description={t('suspicious.description')} />
+      <PageHeader title={t('suspicious.title')} description={t('suspicious.description')} art="watchlist" />
 
       <Segmented
         options={LIMITS.map((n) => ({ value: n, label: t('suspicious.topN', { n }) }))}
@@ -96,9 +96,9 @@ function SuspiciousTable({ rows, onPick }: TableProps) {
             <button
               type="button"
               aria-label={t('suspicious.open', { id: row.transaction_id })}
-              className="grid size-9 place-items-center rounded-xl text-text-muted transition-colors group-hover:bg-accent-soft group-hover:text-accent"
+              className="grid size-9 place-items-center rounded-lg text-text-muted transition group-hover:translate-x-1 group-hover:text-text-primary"
             >
-              <ArrowRight className="size-4" strokeWidth={2} />
+              <Icon name="go" />
             </button>
           </td>
         </tr>

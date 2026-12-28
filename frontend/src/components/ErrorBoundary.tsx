@@ -1,8 +1,8 @@
-import { AlertTriangle } from 'lucide-react'
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 
 import { useT } from '../providers/AppContext'
+import { Icon } from './Icon'
 
 interface Props {
   children: ReactNode
@@ -39,7 +39,7 @@ function FallbackUI({ error }: { error?: Error }) {
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-start gap-3">
           <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-risk-high-soft text-risk-high">
-            <AlertTriangle className="size-5" strokeWidth={2} />
+            <Icon name="alert" />
           </div>
           <div className="flex-1">
             <h2 className="text-lg font-semibold text-text-primary">

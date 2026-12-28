@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Card } from '../components/Card'
 import { DataTable } from '../components/DataTable'
+import { Icon } from '../components/Icon'
 import { InvestigationReport } from '../components/InvestigationReport'
 import { PageHeader } from '../components/PageHeader'
 import { RiskBadge } from '../components/RiskBadge'
@@ -45,7 +45,7 @@ function SavedReport({ id }: { id: string }) {
         to="/history"
         className="inline-flex items-center gap-2 text-sm font-semibold text-accent hover:text-accent-strong"
       >
-        <ArrowLeft className="size-4" strokeWidth={2} />
+        <Icon name="back" />
         {t('history.title')}
       </Link>
       {isLoading && <LoadingLine text={t('history.loading')} />}
@@ -66,7 +66,7 @@ function HistoryList() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('history.title')} description={t('history.description')} />
+      <PageHeader title={t('history.title')} description={t('history.description')} art="history" />
 
       <Segmented
         options={LIMITS.map((n) => ({ value: n, label: t('history.limitN', { n }) }))}

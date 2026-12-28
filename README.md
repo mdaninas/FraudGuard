@@ -224,8 +224,9 @@ container restart.
 
 - **Design language**: latar netral terang (`#f7f7f8`), kartu putih
   bersudut bulat dengan bayangan tipis, satu font (Plus Jakarta Sans),
-  dan satu accent biru `#2f5be0`. Hijau, kuning, dan merah hanya dipakai
-  untuk tingkat risiko dan hasil evaluasi.
+  banner biru `#2f5be0`, dan satu titik kuning `#ffb84d` yang berulang di
+  logo, ikon, dan banner. Ikon digambar sendiri di `Icon.tsx`. Hijau dan
+  merah hanya dipakai untuk tingkat risiko dan hasil evaluasi.
 - **Theme**: Tailwind v4 `@theme inline` dengan light sebagai default
   dan dark sebagai variant. Class `.dark` pada `<html>`
   menukar CSS variable. Initial state diterapkan inline script di
@@ -510,9 +511,10 @@ container restarts.
 ### Frontend notes
 
 - **Design language**: light neutral background (`#f7f7f8`), white
-  rounded cards with a soft shadow, one typeface (Plus Jakarta Sans), and
-  one blue accent `#2f5be0`. Green, amber, and red are reserved for risk
-  levels and evaluation outcomes.
+  rounded cards with a soft shadow, one typeface (Plus Jakarta Sans), a
+  blue banner `#2f5be0`, and one amber point `#ffb84d` repeated in the
+  logo, icons, and banners. Icons are drawn in `Icon.tsx`. Green and red
+  are reserved for risk levels and evaluation outcomes.
 - **Theme**: Tailwind v4 `@theme inline` with light as the default
   and dark as a variant. The `.dark` class on `<html>`
   swaps CSS variables. Initial state is applied by an inline script in

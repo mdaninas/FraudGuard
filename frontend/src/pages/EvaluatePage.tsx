@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Info } from 'lucide-react'
 import { useState } from 'react'
 
 import { Card } from '../components/Card'
@@ -25,9 +24,11 @@ export function EvaluatePage() {
 
   return (
     <div className="space-y-5">
-      <div className="pb-3">
-        <PageHeader title={t('evaluate.title')} description={t('evaluate.description')} />
-      </div>
+      <PageHeader
+        title={t('evaluate.title')}
+        description={t('evaluate.description')}
+        art="evaluate"
+      />
 
       <EngineToggle value={engine} onChange={setEngine} />
 
@@ -77,7 +78,7 @@ function EngineToggle({
             className={cn(
               'flex min-w-0 flex-col rounded-2xl border p-5 text-left shadow-card transition-colors sm:p-6',
               active
-                ? 'border-accent bg-accent-soft'
+                ? 'border-accent bg-surface ring-1 ring-accent'
                 : 'border-border bg-surface hover:border-accent',
             )}
           >
@@ -86,12 +87,10 @@ function EngineToggle({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'grid size-5 place-items-center rounded-full',
-                  active ? 'bg-accent text-on-accent' : 'border-2 border-border',
+                  'size-5 rounded-full border-[5px]',
+                  active ? 'border-accent bg-spark' : 'border-sunken',
                 )}
-              >
-                {active && <Check className="size-3" strokeWidth={3.5} />}
-              </span>
+              />
             </span>
             <span className="mt-2 text-sm leading-relaxed break-words text-text-secondary">
               {opt.desc}
@@ -287,7 +286,7 @@ function Note({ engine }: { engine: ScoringEngine }) {
   const isMl = engine === 'ml'
   return (
     <aside className="flex gap-4 rounded-2xl bg-accent-soft p-5 sm:p-6">
-      <Info className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={2} />
+      <span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-full bg-spark" />
       <p className="max-w-3xl min-w-0 text-[15px] leading-relaxed text-text-secondary">
         <strong className="font-semibold text-text-primary">
           {t(isMl ? 'evaluate.note.mlHeading' : 'evaluate.note.heading')}

@@ -14,7 +14,7 @@ export function Segmented<T extends string | number>({
   size = 'md',
 }: Props<T>) {
   return (
-    <div className="inline-flex rounded-xl bg-sunken p-1">
+    <div className={cn('flex', size === 'sm' ? 'gap-1' : 'gap-6 border-b border-border')}>
       {options.map((opt) => (
         <button
           key={opt.value}
@@ -22,11 +22,11 @@ export function Segmented<T extends string | number>({
           onClick={() => onChange(opt.value)}
           aria-pressed={value === opt.value}
           className={cn(
-            'rounded-lg font-medium whitespace-nowrap transition-colors',
-            size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-4 py-2 text-sm',
+            'border-b-[3px] font-semibold whitespace-nowrap transition-colors',
+            size === 'sm' ? 'px-1.5 py-1 text-[13px]' : '-mb-px pt-1 pb-3 text-[15px]',
             value === opt.value
-              ? 'bg-surface text-text-primary shadow-sm'
-              : 'text-text-muted hover:text-text-primary',
+              ? 'border-spark text-text-primary'
+              : 'border-transparent text-text-muted hover:text-text-primary',
           )}
         >
           {opt.label}

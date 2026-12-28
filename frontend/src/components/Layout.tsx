@@ -1,17 +1,17 @@
-import { ChartColumn, Eye, History, Search } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { useT } from '../providers/AppContext'
 import { cn } from '../lib/utils'
+import { Icon } from './Icon'
 import { LanguageToggle } from './LanguageToggle'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 
 const NAV_ITEMS = [
-  { to: '/', key: 'nav.investigate', Icon: Search },
-  { to: '/suspicious', key: 'nav.watchlist', Icon: Eye },
-  { to: '/evaluate', key: 'nav.evaluation', Icon: ChartColumn },
-  { to: '/history', key: 'nav.history', Icon: History },
+  { to: '/', key: 'nav.investigate', icon: 'search' },
+  { to: '/suspicious', key: 'nav.watchlist', icon: 'watch' },
+  { to: '/evaluate', key: 'nav.evaluation', icon: 'evaluate' },
+  { to: '/history', key: 'nav.history', icon: 'history' },
 ] as const
 
 export function Layout() {
@@ -26,23 +26,23 @@ export function Layout() {
             <span className="text-[17px] font-bold tracking-tight">FraudGuard</span>
           </NavLink>
 
-          <nav className="order-last -mx-1 flex w-full gap-1 pb-2.5 md:order-none md:mx-0 md:w-auto md:pb-0">
-            {NAV_ITEMS.map(({ to, key, Icon }) => (
+          <nav className="order-last -mx-1 flex w-full gap-1 pb-2.5 lg:order-none lg:mx-0 lg:w-auto lg:pb-0">
+            {NAV_ITEMS.map(({ to, key, icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-center text-[11px] leading-tight font-medium transition-colors',
-                    'md:flex-none md:flex-row md:gap-2 md:px-3.5 md:py-2 md:text-sm md:whitespace-nowrap',
+                    'flex flex-1 flex-col items-center gap-1 border-b-[3px] px-1 py-1.5 text-center text-[11px] leading-tight font-medium transition-colors',
+                    'lg:flex-none lg:flex-row lg:gap-2 lg:h-16 lg:px-3 lg:py-0 lg:pt-[3px] lg:text-sm lg:whitespace-nowrap',
                     isActive
-                      ? 'bg-accent-soft text-accent'
-                      : 'text-text-muted hover:bg-sunken hover:text-text-primary',
+                      ? 'border-spark text-text-primary'
+                      : 'border-transparent text-text-muted hover:text-text-primary',
                   )
                 }
               >
-                <Icon className="size-4 shrink-0" strokeWidth={2} />
+                <Icon name={icon} />
                 {t(key)}
               </NavLink>
             ))}
