@@ -9,6 +9,7 @@ import { RiskBadge } from '../components/RiskBadge'
 import { Segmented } from '../components/Segmented'
 import { ErrorLine, LoadingLine } from '../components/StatusLine'
 import { api } from '../lib/api'
+import { describeError } from '../lib/errors'
 import type { SuspiciousRow } from '../lib/types'
 import { useT } from '../providers/AppContext'
 import { cn, formatCurrency } from '../lib/utils'
@@ -36,7 +37,7 @@ export function SuspiciousPage() {
       />
 
       {isLoading && <LoadingLine text={t('suspicious.loading')} />}
-      {isError && <ErrorLine text={`${t('suspicious.errorPrefix')}: ${error.message}`} />}
+      {isError && <ErrorLine text={`${t('suspicious.errorPrefix')}: ${describeError(error, t)}`} />}
       {data && <SuspiciousTable rows={data} onPick={(id) => navigate(`/?tx=${id}`)} />}
     </div>
   )

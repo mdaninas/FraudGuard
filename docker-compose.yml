@@ -21,6 +21,9 @@ services:
     extends:
       service: app
     container_name: fraudguard-bootstrap
+    # Run once with: docker compose run --rm bootstrap
+    profiles: ["setup"]
+    ports: !reset []
     command: uv run python -m scripts.bootstrap
     restart: "no"
     depends_on: []

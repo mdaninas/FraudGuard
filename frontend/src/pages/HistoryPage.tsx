@@ -11,6 +11,7 @@ import { RiskBadge } from '../components/RiskBadge'
 import { Segmented } from '../components/Segmented'
 import { ErrorLine, LoadingLine } from '../components/StatusLine'
 import { api } from '../lib/api'
+import { describeError } from '../lib/errors'
 import type { InvestigationLog } from '../lib/types'
 import { useT } from '../providers/AppContext'
 
@@ -49,7 +50,7 @@ function SavedReport({ id }: { id: string }) {
         {t('history.title')}
       </Link>
       {isLoading && <LoadingLine text={t('history.loading')} />}
-      {error && <ErrorLine text={`${t('suspicious.errorPrefix')}: ${error.message}`} />}
+      {error && <ErrorLine text={`${t('suspicious.errorPrefix')}: ${describeError(error, t)}`} />}
       {data && <InvestigationReport report={data} headingAs="h1" />}
     </div>
   )
@@ -75,7 +76,7 @@ function HistoryList() {
       />
 
       {isLoading && <LoadingLine text={t('history.loading')} />}
-      {isError && <ErrorLine text={`${t('suspicious.errorPrefix')}: ${error.message}`} />}
+      {isError && <ErrorLine text={`${t('suspicious.errorPrefix')}: ${describeError(error, t)}`} />}
       {data && data.length === 0 && (
         <Card className="py-12 text-center text-[15px] text-text-secondary sm:py-14">
           {t('history.empty')}

@@ -1,5 +1,5 @@
 # ---------- Stage 1: build frontend (Vite + React) ----------
-FROM node:20-slim AS frontend-build
+FROM node:24-slim AS frontend-build
 
 WORKDIR /build
 
@@ -29,6 +29,10 @@ ENV UV_LINK_MODE=copy \
 # Riwayat investigasi permanen: aktif otomatis kalau storage di-mount di /data
 # (HF Spaces: Settings > Storage Buckets). Tanpa mount, riwayat hanya di SQLite.
 ENV HISTORY_DIR=/data/investigations
+
+# Percayai X-Forwarded-For hanya dari proxy di jaringan privat, supaya rate limit
+# dihitung per pengunjung dan bukan per proxy.
+ENV FORWARDED_ALLOW_IPS="127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 
 WORKDIR /app
 

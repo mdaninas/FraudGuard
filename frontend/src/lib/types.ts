@@ -47,6 +47,8 @@ export interface InvestigationReport {
   recommended_actions: string[]
   final_assessment: string
   narrative_available: boolean
+  /** Absent on reports read back from the history. */
+  saved?: boolean
 }
 
 export interface InvestigationLog extends InvestigationReport {

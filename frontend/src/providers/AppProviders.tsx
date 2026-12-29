@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { translate } from '../lib/i18n'
 import type { Lang, TKey } from '../lib/i18n'
+import { readStored, writeStored } from '../lib/storage'
 import { AppContext } from './AppContext'
 import type { ResolvedTheme, Theme } from './AppContext'
 
@@ -11,14 +12,14 @@ const LANG_KEY = 'fg.lang'
 
 function readTheme(): Theme {
   if (typeof window === 'undefined') return 'system'
-  const stored = window.localStorage.getItem(THEME_KEY)
+  const stored = readStored(THEME_KEY)
   if (stored === 'system' || stored === 'light' || stored === 'dark') return stored
   return 'system'
 }
 
 function readLang(): Lang {
   if (typeof window === 'undefined') return 'en'
-  const stored = window.localStorage.getItem(LANG_KEY)
+  const stored = readStored(LANG_KEY)
   if (stored === 'en' || stored === 'id') return stored
   return 'en'
 }
@@ -46,12 +47,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', resolvedTheme === 'dark')
-    window.localStorage.setItem(THEME_KEY, theme)
+    writeStored(THEME_KEY, theme)
   }, [theme, resolvedTheme])
 
   useEffect(() => {
     document.documentElement.lang = lang
-    window.localStorage.setItem(LANG_KEY, lang)
+    writeStored(LANG_KEY, lang)
   }, [lang])
 
   const setTheme = useCallback((next: Theme) => setThemeState(next), [])

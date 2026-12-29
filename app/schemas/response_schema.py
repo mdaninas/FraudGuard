@@ -5,15 +5,6 @@ from pydantic import BaseModel, Field
 RiskLevel = Literal["Low", "Medium", "High"]
 
 
-class RiskResult(BaseModel):
-    risk_score: int = Field(ge=0, le=100)
-    risk_level: RiskLevel
-    flagged: bool
-    review_required: bool
-    reasons: list[str]
-    flagged_by: str = "rule_based_risk_scoring_engine"
-
-
 class PublicTransaction(BaseModel):
     # Same as the DB row but without fraud_flag, since that's ground-truth label.
     transaction_id: str
@@ -50,6 +41,8 @@ class InvestigationReport(BaseModel):
     final_assessment: str
     # False when the LLM was unreachable and the text is a plain summary.
     narrative_available: bool = True
+    # False when the report could not be written to the history.
+    saved: bool = True
 
 
 class InvestigationLogItem(BaseModel):

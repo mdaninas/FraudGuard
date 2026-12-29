@@ -1,3 +1,5 @@
+import secrets
+import sqlite3
 import threading
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -6,6 +8,7 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -13,12 +16,12 @@ from slowapi.util import get_remote_address
 from app import history_store
 from app.config import settings
 from app.database.db import get_connection
-from app.evaluation import evaluate_flagging
+from app.evaluation import DatasetNotLoaded, evaluate_flagging
 from app.frontend import mount_frontend
 from app.tools import ml_classifier
 from app.lifespan import lifespan
-from app.logging_config import setup_logging
-from app.middleware import request_id_middleware
+from app.logging_config import logger, setup_logging
+from app.middleware import request_id_middleware, security_headers_middleware
 from app.routers.investigations import router as investigations_router
 from app.schemas.response_schema import InvestigationReport, PublicTransaction
 from app.tools.risk_scoring_tool import calculate_risk_score
@@ -51,7 +54,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.middleware("http")(security_headers_middleware)
 app.middleware("http")(request_id_middleware)
+
+
+@app.exception_handler(sqlite3.OperationalError)
+@app.exception_handler(DatasetNotLoaded)
+def database_not_ready(request: Request, exc: Exception) -> JSONResponse:
+    logger.error("database.not_ready", extra={"path": request.url.path, "reason": str(exc)})
+    return JSONResponse(
+        status_code=503, content={"detail": "The database is not ready. Try again shortly."}
+    )
+
+
+@app.exception_handler(ml_classifier.MLModelNotTrained)
+def model_not_ready(request: Request, exc: Exception) -> JSONResponse:
+    logger.error("model.not_ready", extra={"reason": str(exc)})
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "ML model not trained. Run `python -m scripts.train_classifier`."},
+    )
 
 app.include_router(investigations_router)
 
@@ -59,7 +81,7 @@ app.include_router(investigations_router)
 def require_api_key(x_api_key: str | None = Header(None)) -> None:
     if not settings.api_key:
         return None
-    if x_api_key != settings.api_key:
+    if not secrets.compare_digest((x_api_key or "").encode(), settings.api_key.encode()):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
     return None
 
@@ -106,8 +128,8 @@ def _get_agent():
 def _check_db() -> str:
     try:
         with get_connection() as conn:
-            conn.execute("SELECT 1 FROM transactions LIMIT 1").fetchone()
-        return "ok"
+            row = conn.execute("SELECT 1 FROM transactions LIMIT 1").fetchone()
+        return "ok" if row else "empty"
     except Exception as exc:
         return f"error: {type(exc).__name__}"
 
@@ -116,8 +138,7 @@ def _check_chroma() -> str:
     try:
         from app.rag.ingest_documents import get_collection
 
-        get_collection().count()
-        return "ok"
+        return "ok" if get_collection().count() else "empty"
     except Exception as exc:
         return f"error: {type(exc).__name__}"
 
@@ -143,7 +164,7 @@ def health(response: Response) -> dict[str, str]:
     tags=["transactions"],
 )
 def get_transaction(transaction_id: str) -> dict:
-    tx = get_transaction_by_id(transaction_id)
+    tx = get_transaction_by_id(transaction_id.strip())
     if tx is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return tx
@@ -167,6 +188,7 @@ def investigate(
     language: Literal["en", "id"] = Query("en"),
     _: None = Depends(require_api_key),
 ) -> dict:
+    transaction_id = transaction_id.strip()
     if get_transaction_by_id(transaction_id) is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
     ok, used, cap = _cost_cap.check_and_increment()
@@ -174,8 +196,8 @@ def investigate(
         raise HTTPException(
             status_code=429,
             detail=(
-                f"Daily investigation cap tercapai ({used}/{cap}). "
-                "Reset besok 00:00 UTC. Cap ini melindungi API credit dari abuse."
+                f"Daily investigation limit reached ({used}/{cap}). "
+                "It resets at 00:00 UTC."
             ),
         )
     agent = _get_agent()
@@ -188,16 +210,13 @@ def investigate(
 
 
 @app.post("/evaluate", tags=["evaluation"])
+@limiter.limit("120/minute")
 def evaluate(
+    request: Request,
     threshold: int = Query(70, ge=1, le=100),
     engine: Literal["rule", "ml"] = Query("rule"),
     split: Literal["test", "full"] = Query("test"),
 ) -> dict:
-    if engine == "ml" and not ml_classifier.is_trained():
-        raise HTTPException(
-            status_code=503,
-            detail="ML model not trained. Run `python -m scripts.train_classifier`.",
-        )
     return evaluate_flagging(threshold=threshold, engine=engine, split=split)
 
 

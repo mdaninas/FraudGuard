@@ -6,6 +6,7 @@ Fixed flow (MVP):
 
 import json
 import logging
+import sqlite3
 from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -55,7 +56,12 @@ def _score_transaction(state: AgentState) -> AgentState:
 
 def _retrieve_policy(state: AgentState) -> AgentState:
     reasons = state.get("risk_result", {}).get("reasons", [])
-    return {"policy_snippets": retrieve_policy_for_reasons(reasons) if reasons else []}
+    try:
+        return {"policy_snippets": retrieve_policy_for_reasons(reasons) if reasons else []}
+    except Exception:
+        # Policy quotes are supporting material; the decision stands without them.
+        logger.exception("policy.unavailable")
+        return {"policy_snippets": []}
 
 
 def _generate_report(state: AgentState) -> AgentState:
@@ -106,14 +112,25 @@ def _generate_report(state: AgentState) -> AgentState:
         "recommended_actions": list(llm_part.recommended_actions),
         "final_assessment": llm_part.final_assessment,
         "narrative_available": narrative_available,
+        "saved": True,
     }
     return {"report": report, "llm_unreachable": llm_unreachable}
 
 
 def _save_log(state: AgentState) -> AgentState:
-    r = state["report"]
+    try:
+        log_id = _insert_log(state["report"])
+    except sqlite3.Error:
+        # The report is finished and paid for: return it even if it can't be stored.
+        logger.exception("report.save_failed")
+        return {"report": {**state["report"], "saved": False}}
+    history_store.save(log_id)
+    return {}
+
+
+def _insert_log(r: dict) -> int:
     with get_connection() as conn:
-        log_id = conn.execute(
+        return conn.execute(
             """
             INSERT INTO investigation_logs
                 (transaction_id, risk_score, risk_level, flagged, review_required,
@@ -134,8 +151,6 @@ def _save_log(state: AgentState) -> AgentState:
                 int(r["narrative_available"]),
             ),
         ).lastrowid
-    history_store.save(log_id)
-    return {}
 
 
 def build_fraud_agent():

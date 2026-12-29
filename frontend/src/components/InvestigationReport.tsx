@@ -35,12 +35,8 @@ export function InvestigationReport({ report, headingAs: Heading = 'h2' }: Props
 
   return (
     <div className="animate-rise space-y-5">
-      {!report.narrative_available && (
-        <p role="status" className="flex gap-3 rounded-2xl bg-risk-medium-soft p-5 text-[15px] leading-relaxed">
-          <Icon name="alert" className="mt-0.5 text-risk-medium" />
-          <span className="min-w-0">{t('report.narrativeUnavailable')}</span>
-        </p>
-      )}
+      {!report.narrative_available && <Notice text={t('report.narrativeUnavailable')} />}
+      {report.saved === false && <Notice text={t('report.notSaved')} />}
       <Card>
         <div className="flex flex-col-reverse items-center gap-6 sm:flex-row sm:justify-between sm:gap-10">
           <div className="min-w-0 self-stretch sm:self-auto">
@@ -133,6 +129,15 @@ export function InvestigationReport({ report, headingAs: Heading = 'h2' }: Props
         </div>
       </div>
     </div>
+  )
+}
+
+function Notice({ text }: { text: string }) {
+  return (
+    <p role="status" className="flex gap-3 rounded-2xl bg-risk-medium-soft p-5 text-[15px] leading-relaxed">
+      <Icon name="alert" className="mt-0.5 text-risk-medium" />
+      <span className="min-w-0">{text}</span>
+    </p>
   )
 }
 

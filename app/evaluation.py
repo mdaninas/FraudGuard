@@ -34,9 +34,16 @@ Split = Literal["test", "full"]
 BASELINE_ANOMALY_MIN = 0.60
 
 
+class DatasetNotLoaded(RuntimeError):
+    """Raised when there are no transactions to evaluate."""
+
+
 def _load_rows() -> list[dict]:
     with get_connection() as conn:
-        return [dict(r) for r in conn.execute(ORDERED_ROWS_SQL).fetchall()]
+        rows = [dict(r) for r in conn.execute(ORDERED_ROWS_SQL).fetchall()]
+    if not rows:
+        raise DatasetNotLoaded("No transactions loaded")
+    return rows
 
 
 @functools.lru_cache(maxsize=1)

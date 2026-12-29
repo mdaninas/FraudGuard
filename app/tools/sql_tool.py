@@ -28,7 +28,10 @@ def get_top_transactions(limit: int = 10) -> list[dict]:
 def _parse_json_list(raw: str | None) -> list[str]:
     if not raw:
         return []
-    parsed = json.loads(raw)
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        return []  # One damaged field must not hide the whole history.
     return list(parsed) if isinstance(parsed, list) else []
 
 

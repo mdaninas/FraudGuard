@@ -61,6 +61,7 @@ def test_saved_report_is_read_without_reinvestigating(monkeypatch):
     response = client.get(f"/investigations/{latest['id']}")
     assert response.status_code == 200
     saved = response.json()
+    original.pop("saved")  # Only describes the moment of saving.
     assert {key: saved[key] for key in original} == original
     assert saved["created_at"].endswith("+00:00")
     with get_connection() as conn:

@@ -8,6 +8,7 @@ import { InvestigateForm } from '../components/InvestigateForm'
 import { InvestigationReport } from '../components/InvestigationReport'
 import { PageHeader } from '../components/PageHeader'
 import { api, ApiError } from '../lib/api'
+import { describeError } from '../lib/errors'
 import type { InvestigationReport as Report } from '../lib/types'
 import type { Lang } from '../lib/i18n'
 import { cn } from '../lib/utils'
@@ -147,7 +148,7 @@ function ErrorState({ error, id }: { error: ApiError; id: string | null }) {
         <p className="mt-1 text-[15px] leading-relaxed break-words text-text-secondary">
           {isNotFound
             ? `${t('investigate.errorNotFoundDetail')} ${id ?? ''}.`
-            : `${error.message}${error.status ? ` (${error.status})` : ''}`}
+            : describeError(error, t)}
         </p>
       </div>
     </div>

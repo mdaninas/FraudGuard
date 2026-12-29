@@ -23,9 +23,6 @@ class Settings(BaseSettings):
     # parent (the mount point) exists; otherwise history lives in SQLite alone.
     history_dir: Path | None = None
 
-    app_host: str = "0.0.0.0"
-    app_port: int = 8000
-
     api_key: str = ""
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

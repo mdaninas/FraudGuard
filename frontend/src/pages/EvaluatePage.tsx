@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 
 import { Card } from '../components/Card'
 import { PageHeader } from '../components/PageHeader'
 import { ErrorLine, LoadingLine } from '../components/StatusLine'
 import { ApiError, api } from '../lib/api'
+import { describeError } from '../lib/errors'
 import type { EvaluationResult, ScoringEngine } from '../lib/types'
 import { useT } from '../providers/AppContext'
 import { cn, formatNumber } from '../lib/utils'
@@ -14,13 +15,21 @@ export function EvaluatePage() {
   const [threshold, setThreshold] = useState(70)
   const [engine, setEngine] = useState<ScoringEngine>('rule')
 
+  // Dragging the slider passes many values; ask the server only for the last one.
+  const [settled, setSettled] = useState(threshold)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(threshold), 200)
+    return () => clearTimeout(timer)
+  }, [threshold])
+
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['evaluate', threshold, engine],
-    queryFn: () => api.evaluate(threshold, engine),
+    queryKey: ['evaluate', settled, engine],
+    queryFn: () => api.evaluate(settled, engine),
+    placeholderData: keepPreviousData,
     retry: false,
   })
 
-  const mlNotTrained = isError && error instanceof ApiError && error.status === 503
+  const mlNotTrained = isError && engine === 'ml' && error instanceof ApiError && error.status === 503
 
   return (
     <div className="space-y-5">
@@ -37,9 +46,9 @@ export function EvaluatePage() {
       {isLoading && <LoadingLine text={t('evaluate.loading')} />}
       {mlNotTrained && <ErrorLine text={t('evaluate.engine.notTrained')} />}
       {isError && !mlNotTrained && (
-        <ErrorLine text={`${t('evaluate.errorPrefix')}: ${error.message}`} />
+        <ErrorLine text={`${t('evaluate.errorPrefix')}: ${describeError(error, t)}`} />
       )}
-      {data && <MetricsView result={data} />}
+      {data && !isError && <MetricsView result={data} />}
     </div>
   )
 }

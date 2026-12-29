@@ -19,14 +19,27 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  })
+const TIMEOUT_MS = 30_000
+// Longer than the server's own worst case, which includes two retried LLM calls.
+const INVESTIGATE_TIMEOUT_MS = 200_000
+
+/** Used as the status when the server never answered. */
+export const NO_RESPONSE = 0
+
+async function request<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
+      ...init,
+    })
+  } catch (error) {
+    throw new ApiError(error instanceof Error ? error.message : 'No response', NO_RESPONSE)
+  }
 
   if (!response.ok) {
-    let detail = response.statusText
+    let detail = response.statusText || `HTTP ${response.status}`
     try {
       const body = await response.json()
       if (typeof body.detail === 'string') detail = body.detail
@@ -45,7 +58,7 @@ export const api = {
   listSuspicious: (limit = 10) =>
     request<SuspiciousRow[]>(`/transactions/suspicious/top?limit=${limit}`),
   investigate: (id: string, language: Lang = 'en') =>
-    request<InvestigationReport>(`/investigate/${encodeURIComponent(id)}?language=${language}`, { method: 'POST' }),
+    request<InvestigationReport>(`/investigate/${encodeURIComponent(id)}?language=${language}`, { method: 'POST' }, INVESTIGATE_TIMEOUT_MS),
   evaluate: (threshold = 70, engine: 'rule' | 'ml' = 'rule') =>
     request<EvaluationResult>(
       `/evaluate?threshold=${threshold}&engine=${engine}`,

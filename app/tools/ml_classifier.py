@@ -18,7 +18,7 @@ MODEL_PATH = PROJECT_ROOT / "data" / "fraud_model.pkl"
 
 
 class MLModelNotTrained(RuntimeError):
-    """Raised when prediction is attempted but no model artifact exists yet."""
+    """Raised when there is no usable model artifact."""
 
 
 @functools.lru_cache(maxsize=1)
@@ -28,7 +28,13 @@ def _load_artifact() -> dict[str, Any]:
             f"No trained model at {MODEL_PATH}. "
             "Run: uv run python -m scripts.train_classifier"
         )
-    return joblib.load(MODEL_PATH)
+    try:
+        return joblib.load(MODEL_PATH)
+    except Exception as exc:
+        raise MLModelNotTrained(
+            f"The model at {MODEL_PATH} can't be read. "
+            "Run: uv run python -m scripts.train_classifier"
+        ) from exc
 
 
 def is_trained() -> bool:
