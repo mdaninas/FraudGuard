@@ -92,7 +92,7 @@ def calculate_risk_score(transaction: dict[str, Any]) -> dict[str, Any]:
     distance = transaction.get("geo_distance_km") or 0
     if distance >= GEO_DISTANCE_HIGH_KM:
         add("geo_distance", "Very large geographic distance from usual activity",
-            f"{distance} km from usual activity (rule: at least {GEO_DISTANCE_HIGH_KM} km)")
+            f"{distance:g} km from usual activity (rule: at least {GEO_DISTANCE_HIGH_KM} km)")
 
     account_age = transaction.get("account_age_days")
     if account_age is not None and account_age < NEW_ACCOUNT_DAYS:

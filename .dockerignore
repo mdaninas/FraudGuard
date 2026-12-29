@@ -38,3 +38,6 @@ frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 frontend/coverage/
+
+README.id.md
+LICENSE

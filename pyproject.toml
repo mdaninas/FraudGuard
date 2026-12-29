@@ -1,7 +1,7 @@
 [project]
 name = "fraudguard-ai"
 version = "0.1.0"
-description = "Agentic fraud investigation assistant for banking transactions — LangGraph + FastAPI + RAG over AML/KYC/Fraud SOP policy docs."
+description = "Fraud investigation assistant for bank transactions: rule-based scoring, policy search, and reports written by Claude."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
