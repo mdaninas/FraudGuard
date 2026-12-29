@@ -22,9 +22,9 @@ Bagian yang memutuskan "ini fraud atau bukan" tetap di Python. LLM
 hanya menulis narasi.
 
 ```
-Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
+Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 5.6
 Frontend    React 19, Vite, TypeScript, Tailwind v4
-Tests       pytest (59 backend), vitest (29 frontend)
+Tests       pytest (83 backend), vitest (30 frontend)
 ```
 
 ### Cara kerjanya
@@ -36,7 +36,7 @@ POST /investigate/1000028
 get_transaction   → ambil baris dari SQLite
 score_transaction → rule engine set risk_score, risk_level, flagged
 retrieve_policy   → ChromaDB cari 3-5 snippet AML/KYC/SOP yang cocok
-generate_report   → Claude isi policy_references, actions, summary
+generate_report   → Claude pilih kutipan, tulis actions + summary, lalu dicek
 save_log          → catat ke investigation_logs
    │
    ▼
@@ -54,64 +54,58 @@ per baris kode:
 - `risk_score`, `risk_level`, `flagged`, `review_required` berasal dari
   `app/tools/risk_scoring_tool.py`. Python murni, tanpa model, tanpa
   temperature.
-- `policy_references`, `recommended_actions`, `final_assessment` berasal
-  dari Claude melalui `with_structured_output(LLMReportPart)` di
-  `app/tools/report_tool.py`. Pydantic schema dirancang tanpa field yang
-  bisa override scoring.
-- System prompt mewajibkan LLM melakukan grounding setiap klaim ke
-  snippet kebijakan yang tersedia. Klaim tanpa basis policy harus
-  di-skip.
+- Claude hanya menjelaskan keputusan itu. Claude menerima sinyal yang
+  terpicu, bukan nilai mentah sinyal yang tidak terpicu.
+- Kutipan kebijakan disalin oleh kode dari dokumen aslinya. Claude hanya
+  memilih nomor kutipan dan sinyal yang terkait.
+- `app/tools/report_tool.py` memeriksa angka dan sinyal yang disebut di
+  narasi. Klaim yang tidak didukung diminta ulang sekali, lalu dibuang.
+- Jika Claude tidak bisa dihubungi, skor, sinyal, dan kutipan kebijakan
+  tetap tampil, dan jatah harian dikembalikan.
 
 Input yang sama selalu menghasilkan flag yang sama. Tugas LLM hanya
 menyusun laporan yang readable.
 
 ### Risk scoring
 
-Dua belas rule. Bobot dikalibrasi berdasarkan distribusi dataset:
+Dua belas sinyal. Bobotnya dikalibrasi pada data latih (80%), lalu dicek
+pada data uji:
 
+- `anomaly_score` membawa hampir semua informasi (korelasi ~0.67 ke
+  `fraud_flag`), sehingga menentukan band: `>= 0.75` memberi 80 poin,
+  `>= 0.60` memberi 70, `>= 0.50` memberi 45, `>= 0.40` memberi 25.
+- Sebelas sinyal lain punya lift sekitar 1.0, artinya hampir tidak
+  membedakan fraud. Masing-masing hanya 2 poin sebagai konteks untuk
+  analis, dan tidak bisa menandai transaksi tanpa `anomaly_score` tinggi.
 - `device_risk_score` dan `transaction_velocity_score` di dataset Kaggle
   ini berskala 0–100, bukan 0–1. Threshold menggunakan `>= 75`.
-- `login_attempts`, `failed_transactions_last_30d`, `geo_distance_km`,
-  `account_age_days`, dan rasio amount/balance menggunakan threshold
-  berbasis percentile (p75 atau p90).
-- `anomaly_score` adalah satu-satunya feature dengan korelasi kuat ke
-  `fraud_flag` (~0.67), sehingga mendapat bobot dominan: `>= 0.75`
-  menambah 40, `>= 0.50` menambah 20. Feature lain hanya 5–15
-  masing-masing.
 
-Band mengikuti brief: Low di bawah 40, Medium 40–69, High 70 ke atas.
+Band: Low di bawah 40, Medium 40–69, High 70 ke atas.
 
 ### Hasil evaluasi
 
-Halaman Evaluasi (`/evaluate`) menyediakan dua mesin scoring yang dapat
-di-toggle: **rule-based** (deterministik, 12 aturan) dan **ML
-classifier** (RandomForest, dilatih pada feature yang sama plus dua
-kolom kategorikal yang tidak digunakan rule engine).
-
-Full-set, 10.000 baris:
+Halaman Evaluasi (`/evaluate`) membandingkan dua mesin scoring:
+**rule-based** (deterministik, 12 sinyal) dan **ML classifier**
+(RandomForest). Metrik dihitung pada 2.000 transaksi uji yang tidak
+dipakai untuk mengatur keduanya. Tambahkan `split=full` di API untuk
+seluruh 10.000 baris.
 
 ```
-                Rule (T=70)     ML (T=50)
-Accuracy        0.893           0.956
-Precision       0.809           0.752
-Recall          0.186           0.963
-F1              0.303           0.844
+                Rule (T=70)   ML (T=50)   anomaly_score >= 0.60
+Precision       0.730         0.720       0.730
+Recall          0.896         0.904       0.896
+F1              0.804         0.801       0.804
 ```
 
-Held-out test set (2.000 baris, 20% stratified split) untuk ML:
-F1 0.80, Recall 0.90, ROC-AUC 0.98 — masih kuat pada data yang belum
-pernah dilihat model.
+Kolom terakhir adalah pembanding: satu aturan sederhana pada satu kolom.
+Kedua mesin kurang lebih setara dengannya, karena di dataset sintetis ini
+kolom lain hampir tidak menambah informasi. ML dengan T=70 mencapai F1 0.83
+pada data uji ini, tetapi cross-validation pada data latih memberi 0.78
+(pembanding: 0.79), jadi selisih itu belum bisa dianggap keunggulan. Mesin aturan
+dipakai untuk keputusan karena bisa dibaca baris per baris.
 
-Rule engine mempertahankan presisi tinggi karena threshold-nya
-konservatif, namun recall terbatas karena hanya `anomaly_score` yang
-memberi signal kuat. RandomForest menangkap bahwa `payment_channel` dan
-`authentication_type` masih memberi informasi residual setelah feature
-utama habis, sehingga recall naik dari 0.19 ke 0.96 dengan trade-off
-presisi turun 6 poin.
-
-Keduanya tunduk pada kontrak yang sama: **LLM tidak menyentuh keputusan
-flag**. Baik rule maupun ML, output `flagged` tetap deterministik dan
-dapat ditrace ke kode.
+**LLM tidak menyentuh keputusan flag**. Baik rule maupun ML, output
+`flagged` tetap deterministik dan dapat ditrace ke kode.
 
 ### Cara jalankan
 
@@ -193,9 +187,9 @@ Deploy `frontend/dist/` ke static host. Untuk backend, set
 | --- | --- |
 | `1000028` | Risiko tinggi, fraud aktual. Laporan lengkap dengan kutipan kebijakan. |
 | `1000205` | Risiko tinggi, bukan fraud. False positive. |
-| `1000015` | Risiko sedang, fraud aktual. Masuk review queue, belum flagged. |
+| `1000443` | Risiko sedang, fraud aktual. Masuk review queue, belum flagged. |
 | `1000001` | Risiko rendah, bukan fraud. Langsung clear. |
-| `1000033` | Risiko rendah, fraud aktual. Tidak terdeteksi model. |
+| `1000431` | Risiko rendah, fraud aktual. Tidak terdeteksi. |
 
 ### Menggunakan Docker
 
@@ -218,7 +212,7 @@ container restart.
 | `POST` | `/investigate/{id}?language=en\|id` | Jalankan agent; bahasa default `en` |
 | `GET` | `/investigations?limit=N` | Riwayat investigasi, waktu UTC |
 | `GET` | `/investigations/{log_id}` | Baca laporan tersimpan tanpa memanggil LLM |
-| `POST` | `/evaluate?threshold=70&engine=rule\|ml` | Precision, recall, F1, confusion matrix untuk engine terpilih |
+| `POST` | `/evaluate?threshold=70&engine=rule\|ml&split=test\|full` | Precision, recall, F1, confusion matrix untuk engine terpilih |
 
 ### Catatan frontend
 
@@ -249,7 +243,7 @@ container restart.
 uv run pytest -v
 ```
 
-59 tes backend dan 29 tes frontend. Jalankan frontend dengan:
+83 tes backend dan 30 tes frontend. Jalankan frontend dengan:
 
 ```powershell
 cd frontend
@@ -286,9 +280,7 @@ tests/                          pytest
 
 API key opsional baru melindungi `/investigate`; belum ada login pengguna,
 role, atau identitas analis pada log. Endpoint transaksi dan riwayat masih
-publik. Batas harian masih per-process dan reset saat restart. Evaluasi ML
-di UI menggunakan seluruh dataset, termasuk data pelatihan; hasil data uji
-terpisah tersedia pada artifact model. ChromaDB masih single-instance dan
+publik. Batas harian masih per-process dan reset saat restart. ChromaDB masih single-instance dan
 dataset sintetis belum mewakili transaksi produksi.
 
 Narasi laporan kini mengikuti bahasa UI (`en`/`id`). Faktor risiko dan nama
@@ -311,9 +303,9 @@ The part that decides "fraud or not" stays in Python. The LLM only
 writes prose.
 
 ```
-Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 4.6
+Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 5.6
 Frontend    React 19, Vite, TypeScript, Tailwind v4
-Tests       pytest (59 backend), vitest (29 frontend)
+Tests       pytest (83 backend), vitest (30 frontend)
 ```
 
 ### How it works
@@ -325,7 +317,7 @@ POST /investigate/1000028
 get_transaction   → fetch row from SQLite
 score_transaction → rules engine sets risk_score, risk_level, flagged
 retrieve_policy   → ChromaDB returns 3-5 matching AML/KYC/SOP snippets
-generate_report   → Claude fills policy_references, actions, summary
+generate_report   → Claude picks quotes, writes actions + summary, then checked
 save_log          → insert into investigation_logs
    │
    ▼
@@ -343,62 +335,57 @@ so it can be reviewed line by line:
 - `risk_score`, `risk_level`, `flagged`, `review_required` come from
   `app/tools/risk_scoring_tool.py`. Plain Python, no model, no
   temperature.
-- `policy_references`, `recommended_actions`, `final_assessment` come
-  from Claude via `with_structured_output(LLMReportPart)` in
-  `app/tools/report_tool.py`. The Pydantic schema is designed without
-  any field that could override scoring.
-- The system prompt requires the LLM to ground every claim in the
-  provided policy snippets. Claims without a policy basis must be
-  skipped.
+- Claude only explains that decision. It receives the signals that fired,
+  not the raw values of the ones that didn't.
+- Policy quotes are copied by code from the source documents. Claude only
+  picks the quote number and the signals it relates to.
+- `app/tools/report_tool.py` checks the numbers and signals the narrative
+  mentions. Unsupported claims are retried once, then removed.
+- If Claude is unreachable, the score, signals, and policy quotes are still
+  shown, and the daily allowance is refunded.
 
 The same input always produces the same flag. The LLM's job is limited
 to composing a readable report.
 
 ### Risk scoring
 
-Twelve rules. Weights calibrated against the dataset distribution:
+Twelve signals. Weights are calibrated on the training rows (80%), then
+checked on held-out rows:
 
+- `anomaly_score` carries nearly all the information (correlation ~0.67
+  with `fraud_flag`), so it sets the band: `>= 0.75` gives 80 points,
+  `>= 0.60` gives 70, `>= 0.50` gives 45, `>= 0.40` gives 25.
+- The other eleven signals have a lift of about 1.0, so they barely
+  separate fraud. Each adds only 2 points as context for the analyst, and
+  they cannot flag a transaction without a high `anomaly_score`.
 - `device_risk_score` and `transaction_velocity_score` in this Kaggle
   dataset are 0–100, not 0–1. Threshold is `>= 75`.
-- `login_attempts`, `failed_transactions_last_30d`, `geo_distance_km`,
-  `account_age_days`, and the amount/balance ratio use percentile-based
-  thresholds (p75 or p90).
-- `anomaly_score` is the only feature with meaningful correlation to
-  `fraud_flag` (~0.67), so it carries the dominant weight: `>= 0.75`
-  adds 40, `>= 0.50` adds 20. Other features cap at 5–15 each.
 
-Bands follow the brief: Low under 40, Medium 40–69, High 70+.
+Bands: Low under 40, Medium 40–69, High 70+.
 
 ### Evaluation
 
-The Evaluation page (`/evaluate`) exposes two scoring engines that can
-be toggled: **rule-based** (deterministic, 12 hand-written rules) and
-**ML classifier** (RandomForest, trained on the same features plus the
-two categorical columns the rule engine ignores).
-
-Full-set, 10,000 rows:
+The Evaluation page (`/evaluate`) compares two scoring engines:
+**rule-based** (deterministic, 12 signals) and an **ML classifier**
+(RandomForest). Metrics cover 2,000 held-out transactions that neither
+was tuned on. Pass `split=full` to the API for all 10,000 rows.
 
 ```
-                Rule (T=70)     ML (T=50)
-Accuracy        0.893           0.956
-Precision       0.809           0.752
-Recall          0.186           0.963
-F1              0.303           0.844
+                Rule (T=70)   ML (T=50)   anomaly_score >= 0.60
+Precision       0.730         0.720       0.730
+Recall          0.896         0.904       0.896
+F1              0.804         0.801       0.804
 ```
 
-Held-out test set (2,000 rows, 20% stratified split) for the ML model:
-F1 0.80, Recall 0.90, ROC-AUC 0.98 — still strong on unseen data.
+The last column is a baseline: one simple rule on one column. Both engines
+roughly match it, because the other columns add almost no information in
+this synthetic dataset. ML at T=70 reaches F1 0.83 on these rows, but
+cross-validation on the training rows gives 0.78 (baseline: 0.79), so that
+gap is not evidence of a better model. The rules engine makes the decision
+because it can be read line by line.
 
-The rule engine maintains high precision because its thresholds are
-conservative, but recall is bounded since only `anomaly_score` carries
-strong signal in this dataset. RandomForest picks up residual
-information from `payment_channel` and `authentication_type` once the
-dominant feature is exhausted, lifting recall from 0.19 to 0.96 at the
-cost of 6 precision points.
-
-Both engines obey the same contract: **the LLM does not touch the flag
-decision**. Whether rule or ML is used, `flagged` remains deterministic
-and traceable to code.
+**The LLM does not touch the flag decision**. Whether rule or ML is used,
+`flagged` remains deterministic and traceable to code.
 
 ### Run it
 
@@ -481,9 +468,9 @@ Deploy `frontend/dist/` to any static host. For the backend, set
 | --- | --- |
 | `1000028` | High risk, actual fraud. Full report with policy citations. |
 | `1000205` | High risk, not fraud. A false positive. |
-| `1000015` | Medium risk, actual fraud. Routed to review queue, not flagged. |
+| `1000443` | Medium risk, actual fraud. Routed to review queue, not flagged. |
 | `1000001` | Low risk, not fraud. Cleared. |
-| `1000033` | Low risk, actual fraud. The model misses it. |
+| `1000431` | Low risk, actual fraud. Missed. |
 
 ### With Docker
 
@@ -506,7 +493,7 @@ container restarts.
 | `POST` | `/investigate/{id}?language=en\|id` | Full agent run; default language `en` |
 | `GET` | `/investigations?limit=N` | Investigation history, UTC timestamps |
 | `GET` | `/investigations/{log_id}` | Read a saved report without an LLM call |
-| `POST` | `/evaluate?threshold=70&engine=rule\|ml` | Precision, recall, F1, confusion matrix for the chosen engine |
+| `POST` | `/evaluate?threshold=70&engine=rule\|ml&split=test\|full` | Precision, recall, F1, confusion matrix for the chosen engine |
 
 ### Frontend notes
 
@@ -535,7 +522,7 @@ container restarts.
 uv run pytest -v
 ```
 
-59 backend tests and 29 frontend tests. For the frontend:
+83 backend tests and 30 frontend tests. For the frontend:
 
 ```powershell
 cd frontend
@@ -573,8 +560,7 @@ tests/                          pytest
 The optional API key only protects `/investigate`; user login, roles, and
 analyst identity in logs are not implemented. Transaction and history
 endpoints remain public. The daily allowance is per-process and resets on
-restart. The ML evaluation page includes training rows; held-out metrics
-are stored in the model artifact. ChromaDB is single-instance and the
+restart. ChromaDB is single-instance and the
 synthetic dataset is not representative of production transactions.
 
 Report narratives now follow the UI language (`en`/`id`). Risk factors and

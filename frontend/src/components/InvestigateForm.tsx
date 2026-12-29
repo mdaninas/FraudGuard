@@ -7,9 +7,9 @@ import { Icon } from './Icon'
 const SAMPLES: { id: string; key: TKey; dot: string }[] = [
   { id: '1000028', key: 'form.sample.highFraud', dot: 'bg-[#ff8f8f]' },
   { id: '1000205', key: 'form.sample.highNotFraud', dot: 'bg-[#ff8f8f]' },
-  { id: '1000015', key: 'form.sample.medium', dot: 'bg-[#ffb84d]' },
+  { id: '1000443', key: 'form.sample.medium', dot: 'bg-[#ffb84d]' },
   { id: '1000001', key: 'form.sample.lowClean', dot: 'bg-[#7fe3b0]' },
-  { id: '1000033', key: 'form.sample.lowFraud', dot: 'bg-[#7fe3b0]' },
+  { id: '1000431', key: 'form.sample.lowFraud', dot: 'bg-[#7fe3b0]' },
 ]
 
 interface Props {

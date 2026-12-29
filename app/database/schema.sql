@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS investigation_logs (
     policy_references TEXT,
     recommended_actions TEXT,
     final_assessment TEXT,
+    narrative_available INTEGER NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (transaction_id) REFERENCES transactions(transaction_id)
 );

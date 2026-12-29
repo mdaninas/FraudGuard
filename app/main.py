@@ -87,6 +87,10 @@ class _DailyInvestigateCap:
             self._count += 1
             return True, self._count, self._cap
 
+    def refund(self) -> None:
+        with self._lock:
+            self._count = max(0, self._count - 1)
+
 
 _cost_cap = _DailyInvestigateCap(cap_per_day=settings.daily_investigate_cap)
 
@@ -174,6 +178,8 @@ def investigate(
         )
     agent = _get_agent()
     final_state = agent.invoke({"transaction_id": transaction_id, "language": language})
+    if final_state.get("llm_unreachable"):
+        _cost_cap.refund()
     if final_state.get("error"):
         raise HTTPException(status_code=404, detail=final_state["error"])
     return final_state["report"]
@@ -182,14 +188,15 @@ def investigate(
 @app.post("/evaluate", tags=["evaluation"])
 def evaluate(
     threshold: int = Query(70, ge=1, le=100),
-    engine: str = Query("rule", pattern="^(rule|ml)$"),
+    engine: Literal["rule", "ml"] = Query("rule"),
+    split: Literal["test", "full"] = Query("test"),
 ) -> dict:
     if engine == "ml" and not ml_classifier.is_trained():
         raise HTTPException(
             status_code=503,
             detail="ML model not trained. Run `python -m scripts.train_classifier`.",
         )
-    return evaluate_flagging(threshold=threshold, engine=engine)  # type: ignore[arg-type]
+    return evaluate_flagging(threshold=threshold, engine=engine, split=split)
 
 
 # --- Frontend serving (single-container production mode, mis. HF Spaces) ---

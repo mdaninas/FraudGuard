@@ -25,10 +25,10 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 
 from app.config import PROJECT_ROOT
+from app.data_split import ORDERED_ROWS_SQL, RANDOM_STATE, split_indices
 from app.database.db import get_connection
 
 MODEL_PATH = PROJECT_ROOT / "data" / "fraud_model.pkl"
@@ -54,12 +54,10 @@ FEATURES_NUMERIC = [
 FEATURES_CATEGORICAL = ["payment_channel", "authentication_type"]
 TARGET = "fraud_flag"
 
-RANDOM_STATE = 42
-
 
 def _load_dataframe() -> pd.DataFrame:
     with get_connection() as conn:
-        df = pd.read_sql_query("SELECT * FROM transactions", conn)
+        df = pd.read_sql_query(ORDERED_ROWS_SQL, conn)
     return df
 
 
@@ -78,9 +76,8 @@ def train() -> dict:
     X = df[feature_cols].astype(float).values
     y = df[TARGET].astype(int).values
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=RANDOM_STATE, stratify=y
-    )
+    train_rows, test_rows = split_indices(y)
+    X_train, X_test, y_train, y_test = X[train_rows], X[test_rows], y[train_rows], y[test_rows]
 
     clf = RandomForestClassifier(
         n_estimators=200,

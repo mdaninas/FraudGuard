@@ -195,7 +195,7 @@ function MetricsView({ result }: { result: EvaluationResult }) {
 
       <ConfusionMatrix cm={result.confusion_matrix} total={result.rows_evaluated} />
 
-      <Note engine={result.engine} />
+      <Note result={result} />
     </>
   )
 }
@@ -281,17 +281,23 @@ function ConfusionMatrix({
   )
 }
 
-function Note({ engine }: { engine: ScoringEngine }) {
+function Note({ result }: { result: EvaluationResult }) {
   const t = useT()
-  const isMl = engine === 'ml'
+  const { baseline } = result
+  const percent = (n: number) => `${(n * 100).toFixed(1)}%`
   return (
     <aside className="flex gap-4 rounded-2xl bg-accent-soft p-5 sm:p-6">
       <span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-full bg-spark" />
       <p className="max-w-3xl min-w-0 text-[15px] leading-relaxed text-text-secondary">
         <strong className="font-semibold text-text-primary">
-          {t(isMl ? 'evaluate.note.mlHeading' : 'evaluate.note.heading')}
+          {t('evaluate.note.heading')}
         </strong>{' '}
-        {t(isMl ? 'evaluate.note.mlBody' : 'evaluate.note.body')}
+        {t('evaluate.note.body', {
+          min: baseline.anomaly_min.toFixed(2),
+          precision: percent(baseline.precision),
+          recall: percent(baseline.recall),
+          f1: baseline.f1.toFixed(2),
+        })}
       </p>
     </aside>
   )

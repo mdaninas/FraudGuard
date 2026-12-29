@@ -13,7 +13,7 @@ const saved: InvestigationLog = {
   id: 42, transaction_id: '1000028', risk_score: 80, risk_level: 'High',
   flagged: true, review_required: true, flagged_by: 'rule_based_risk_scoring_engine',
   suspicious_factors: ['High anomaly'], policy_references: [], recommended_actions: [],
-  final_assessment: 'The original saved assessment.', created_at: '2026-09-15T08:00:00+00:00',
+  final_assessment: 'The original saved assessment.', narrative_available: true, created_at: '2026-09-15T08:00:00+00:00',
 }
 
 function renderHistory(path = '/history') {

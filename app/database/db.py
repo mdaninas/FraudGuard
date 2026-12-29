@@ -25,3 +25,15 @@ def get_connection() -> Iterator[sqlite3.Connection]:
 def init_db() -> None:
     with get_connection() as conn:
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    upgrade_db()
+
+
+def upgrade_db() -> None:
+    """Add columns that databases created by an older version don't have yet."""
+    with get_connection() as conn:
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(investigation_logs)")}
+        if columns and "narrative_available" not in columns:
+            conn.execute(
+                "ALTER TABLE investigation_logs "
+                "ADD COLUMN narrative_available INTEGER NOT NULL DEFAULT 1"
+            )

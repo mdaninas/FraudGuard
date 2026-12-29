@@ -48,6 +48,8 @@ class InvestigationReport(BaseModel):
     policy_references: list[str]
     recommended_actions: list[str]
     final_assessment: str
+    # False when the LLM was unreachable and the text is a plain summary.
+    narrative_available: bool = True
 
 
 class InvestigationLogItem(BaseModel):
@@ -62,4 +64,6 @@ class InvestigationLogItem(BaseModel):
     policy_references: list[str]
     recommended_actions: list[str]
     final_assessment: str
+    # False when the LLM was unreachable and the text is a plain summary.
+    narrative_available: bool = True
     created_at: str

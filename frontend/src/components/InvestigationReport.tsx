@@ -5,6 +5,7 @@ import { useT } from '../providers/AppContext'
 import type { TKey } from '../lib/i18n'
 import { cn, parsePolicyReference, riskColor } from '../lib/utils'
 import { Card } from './Card'
+import { Icon } from './Icon'
 import { RiskBadge } from './RiskBadge'
 import { ScoreRing } from './ScoreRing'
 
@@ -34,6 +35,12 @@ export function InvestigationReport({ report, headingAs: Heading = 'h2' }: Props
 
   return (
     <div className="animate-rise space-y-5">
+      {!report.narrative_available && (
+        <p role="status" className="flex gap-3 rounded-2xl bg-risk-medium-soft p-5 text-[15px] leading-relaxed">
+          <Icon name="alert" className="mt-0.5 text-risk-medium" />
+          <span className="min-w-0">{t('report.narrativeUnavailable')}</span>
+        </p>
+      )}
       <Card>
         <div className="flex flex-col-reverse items-center gap-6 sm:flex-row sm:justify-between sm:gap-10">
           <div className="min-w-0 self-stretch sm:self-auto">
@@ -70,7 +77,7 @@ export function InvestigationReport({ report, headingAs: Heading = 'h2' }: Props
 
           <Card title={t('report.card.actions.title')}>
             {report.recommended_actions.length === 0 ? (
-              <Empty text={t('report.card.actions.empty')} />
+              <Empty text={t(report.narrative_available ? 'report.card.actions.empty' : 'report.card.actions.unavailable')} />
             ) : (
               <ol className="space-y-3.5">
                 {report.recommended_actions.map((action, idx) => (

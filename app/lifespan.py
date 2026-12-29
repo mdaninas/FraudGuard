@@ -62,6 +62,10 @@ def _run_bootstrap_sync() -> None:
 async def lifespan(app: FastAPI):
     logger.info("FraudGuard starting up")
 
+    from app.database.db import upgrade_db
+
+    upgrade_db()
+
     if settings.auto_bootstrap:
         reasons = _needs_bootstrap()
         if reasons:

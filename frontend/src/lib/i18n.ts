@@ -47,6 +47,8 @@ const en = {
   'report.headlineClear': 'Cleared',
   'report.summary':
     'The risk score is computed by a deterministic rules engine. Policy references are drawn from internal AML, KYC, and Fraud Investigation SOP documents.',
+  'report.narrativeUnavailable': 'The AI narrative is unavailable right now. The score and signals below are complete, because they come from the rules engine. Run the investigation again later for the written report.',
+  'report.card.actions.unavailable': 'Not available without the AI narrative.',
   'report.label.transaction': 'Transaction',
   'report.stat.flagged': 'Flagged',
   'report.stat.reviewNeeded': 'Review',
@@ -88,8 +90,7 @@ const en = {
 
   'evaluate.section': 'Engine performance',
   'evaluate.title': 'How well does the scoring engine catch fraud?',
-  'evaluate.description':
-    'The scoring engine runs against every row in SQLite, then predicted_flag is compared against the dataset fraud_flag.',
+  'evaluate.description': 'Each engine scores 2,000 held-out transactions it was not tuned on. Its flags are then compared with the real fraud labels.',
   'evaluate.threshold.label': 'Flag threshold',
   'evaluate.threshold.helpPrefix': 'A transaction is flagged when risk_score ≥',
   'evaluate.threshold.lo': 'aggressive · high recall',
@@ -114,13 +115,9 @@ const en = {
   'evaluate.cm.predictedClean': 'Predicted clean',
   'evaluate.cm.actualFraud': 'Actually fraud',
   'evaluate.cm.actualClean': 'Actually clean',
-  'evaluate.cm.ofDataset': 'of dataset',
-  'evaluate.note.heading': 'Why is recall low?',
-  'evaluate.note.mlHeading': 'This evaluation includes training data.',
-  'evaluate.note.mlBody':
-    'The metrics above cover the full dataset, including rows used to train the model. Use held-out test metrics to assess performance on unseen transactions; full-set results can overestimate it.',
-  'evaluate.note.body':
-    'Only anomaly_score has meaningful correlation with fraud_flag (~0.67). Other features are essentially uncorrelated, so the rules engine keeps precision high while recall stays bounded. Lifting recall further would require a trained statistical classifier.',
+  'evaluate.cm.ofDataset': 'of test data',
+  'evaluate.note.heading': 'How good is that?',
+  'evaluate.note.body': 'As a baseline, flagging every transaction with anomaly_score ≥ {min} gives {precision} precision, {recall} recall and an F1 of {f1} on the same rows. In this dataset the other columns add almost nothing.',
 
   'error.boundary.title': 'Something went wrong',
   'error.boundary.body': 'The app hit an unexpected error. Try reloading.',
@@ -154,10 +151,8 @@ const en = {
   'evaluate.engine.label': 'Scoring engine',
   'evaluate.engine.rule': 'Rule-based',
   'evaluate.engine.ml': 'ML model',
-  'evaluate.engine.ruleDescription':
-    'Hand-coded thresholds in app/tools/risk_scoring_tool.py. High precision, bounded recall — only anomaly_score has signal.',
-  'evaluate.engine.mlDescription':
-    'RandomForest trained on the same features, including categorical encoders for payment_channel and authentication_type. Trades a little precision for much higher recall.',
+  'evaluate.engine.ruleDescription': 'Readable rules in app/tools/risk_scoring_tool.py. anomaly_score sets the risk band; the other rules add context.',
+  'evaluate.engine.mlDescription': 'RandomForest trained on all columns, including payment channel and authentication type. Also relies mostly on anomaly_score.',
   'evaluate.engine.notTrained':
     'ML model has not been trained yet. Run `python -m scripts.train_classifier` to train it.',
 }
@@ -209,6 +204,8 @@ const id: typeof en = {
   'report.headlineClear': 'Lolos otomatis',
   'report.summary':
     'Skor risiko dihitung oleh mesin aturan deterministik. Referensi kebijakan diambil dari dokumen AML, KYC, dan SOP Investigasi Fraud internal.',
+  'report.narrativeUnavailable': 'Narasi AI sedang tidak tersedia. Skor dan sinyal di bawah tetap lengkap karena berasal dari mesin aturan. Jalankan lagi investigasi ini nanti untuk laporan tertulis.',
+  'report.card.actions.unavailable': 'Tidak tersedia tanpa narasi AI.',
   'report.label.transaction': 'Transaksi',
   'report.stat.flagged': 'Ditandai',
   'report.stat.reviewNeeded': 'Tinjauan',
@@ -250,8 +247,7 @@ const id: typeof en = {
 
   'evaluate.section': 'Performa mesin',
   'evaluate.title': 'Seberapa baik mesin skor menangkap fraud?',
-  'evaluate.description':
-    'Mesin skor dijalankan terhadap seluruh baris di SQLite, lalu predicted_flag dibandingkan dengan label fraud_flag.',
+  'evaluate.description': 'Tiap mesin menilai 2.000 transaksi uji yang tidak dipakai saat menyetelnya. Hasilnya lalu dibandingkan dengan label fraud sebenarnya.',
   'evaluate.threshold.label': 'Ambang flagging',
   'evaluate.threshold.helpPrefix': 'Transaksi ditandai jika risk_score ≥',
   'evaluate.threshold.lo': 'agresif · recall tinggi',
@@ -276,13 +272,9 @@ const id: typeof en = {
   'evaluate.cm.predictedClean': 'Diprediksi bersih',
   'evaluate.cm.actualFraud': 'Aslinya fraud',
   'evaluate.cm.actualClean': 'Aslinya bersih',
-  'evaluate.cm.ofDataset': 'dari total',
-  'evaluate.note.heading': 'Kenapa recall rendah?',
-  'evaluate.note.mlHeading': 'Evaluasi ini mencakup data pelatihan.',
-  'evaluate.note.mlBody':
-    'Metrik di atas memakai seluruh dataset, termasuk baris yang digunakan untuk melatih model. Gunakan metrik data uji terpisah untuk menilai transaksi yang belum pernah dilihat model; hasil seluruh dataset dapat terlihat terlalu tinggi.',
-  'evaluate.note.body':
-    'Hanya anomaly_score yang punya korelasi kuat dengan fraud_flag (~0.67). Kolom lain hampir tidak berkorelasi, sehingga mesin aturan menjaga presisi tinggi sementara recall tetap terbatas. Peningkatan recall lebih lanjut membutuhkan klasifikasi statistik terlatih.',
+  'evaluate.cm.ofDataset': 'dari data uji',
+  'evaluate.note.heading': 'Seberapa bagus hasil ini?',
+  'evaluate.note.body': 'Sebagai pembanding, menandai semua transaksi dengan anomaly_score ≥ {min} menghasilkan presisi {precision}, recall {recall}, dan F1 {f1} pada data yang sama. Di dataset ini, kolom lain hampir tidak menambah informasi.',
 
   'error.boundary.title': 'Terjadi kesalahan',
   'error.boundary.body': 'Aplikasi mengalami error tak terduga. Coba muat ulang.',
@@ -316,10 +308,8 @@ const id: typeof en = {
   'evaluate.engine.label': 'Mesin scoring',
   'evaluate.engine.rule': 'Berbasis aturan',
   'evaluate.engine.ml': 'Model ML',
-  'evaluate.engine.ruleDescription':
-    'Threshold tertulis tangan di app/tools/risk_scoring_tool.py. Presisi tinggi, recall terbatas — hanya anomaly_score yang punya signal.',
-  'evaluate.engine.mlDescription':
-    'RandomForest dilatih di feature yang sama, termasuk encoder kategorikal untuk payment_channel dan authentication_type. Tukar sedikit presisi untuk recall yang jauh lebih tinggi.',
+  'evaluate.engine.ruleDescription': 'Aturan yang mudah dibaca di app/tools/risk_scoring_tool.py. anomaly_score menentukan tingkat risiko; aturan lain memberi konteks.',
+  'evaluate.engine.mlDescription': 'RandomForest yang dilatih dengan semua kolom, termasuk kanal pembayaran dan jenis autentikasi. Tetap bertumpu pada anomaly_score.',
   'evaluate.engine.notTrained':
     'Model ML belum dilatih. Jalankan `python -m scripts.train_classifier` untuk melatihnya.',
 }

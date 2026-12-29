@@ -151,3 +151,24 @@ def test_transaction_endpoint_does_not_leak_fraud_flag() -> None:
     response = client.get("/transactions/1000028")
     assert response.status_code == 200
     assert "fraud_flag" not in response.json()
+
+
+@pytest.mark.parametrize("billed,used", [(False, 0), (True, 1)])
+def test_outage_returns_the_score_and_refunds_unbilled_calls(monkeypatch, billed, used):
+    from app import main
+    from app.tools.report_tool import ReportUnavailable
+
+    def _down(**_):
+        raise ReportUnavailable("down", billed=billed)
+
+    monkeypatch.setattr("app.agents.fraud_agent.generate_report", _down)
+    monkeypatch.setattr("app.agents.fraud_agent.retrieve_policy_for_reasons", lambda reasons: [])
+    monkeypatch.setattr(main._cost_cap, "_count", 0)
+    main._get_agent.cache_clear()
+    main.limiter.reset()
+
+    response = client.post("/investigate/1000028")
+    assert response.status_code == 200
+    assert response.json()["flagged"] is True
+    assert response.json()["narrative_available"] is False
+    assert main._cost_cap._count == used

@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     )
 
     anthropic_api_key: SecretStr
-    anthropic_model: str = "claude-sonnet-4-6"
+    anthropic_model: str = "claude-sonnet-5-6"
 
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'data' / 'fraudguard.db'}"
     chroma_persist_dir: Path = PROJECT_ROOT / "chroma_db"

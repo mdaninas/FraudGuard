@@ -46,6 +46,7 @@ export interface InvestigationReport {
   policy_references: string[]
   recommended_actions: string[]
   final_assessment: string
+  narrative_available: boolean
 }
 
 export interface InvestigationLog extends InvestigationReport {
@@ -57,12 +58,14 @@ export type ScoringEngine = 'rule' | 'ml'
 
 export interface EvaluationResult {
   engine: ScoringEngine
+  split: 'test' | 'full'
   rows_evaluated: number
   threshold: number
   accuracy: number
   precision: number
   recall: number
   f1: number
+  baseline: { anomaly_min: number; precision: number; recall: number; f1: number }
   confusion_matrix: {
     true_negative: number
     false_positive: number

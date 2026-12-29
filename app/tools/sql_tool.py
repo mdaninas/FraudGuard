@@ -50,6 +50,7 @@ def get_investigation_by_id(investigation_id: int) -> dict | None:
 def _parse_investigation(item: dict) -> dict:
     item["flagged"] = bool(item["flagged"])
     item["review_required"] = bool(item["review_required"])
+    item["narrative_available"] = bool(item["narrative_available"])
     for field in ("suspicious_factors", "policy_references", "recommended_actions"):
         item[field] = _parse_json_list(item.get(field))
     # SQLite CURRENT_TIMESTAMP is UTC but omits the timezone.

@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
-from app.database.db import get_connection, init_db
-from app.tools.report_tool import LLMReportPart
+from app.database.db import get_connection, init_db, upgrade_db
+from app.tools.report_tool import LLMReportPart, ReportUnavailable
+from app.tools.sql_tool import get_recent_investigations
 
 # Schema column order from app/database/schema.sql.
 _TX_COLUMNS = (
@@ -41,7 +42,7 @@ _LOW_RISK_TX = (
     "TXN_LOW", 100.0, 1, 10.0, 1, 0.01, 2000, 14, 0, 100000.0,
     1, 50.0, 10.0, 10.0, "Web", "Biometric", 1, 0, 0, 0,
 )
-# A transaction that lands well above the "High" cutoff (anomaly 0.90 alone = +40).
+# A transaction that lands well above the "High" cutoff (anomaly 0.90 alone = +80).
 _HIGH_RISK_TX = (
     "TXN_HIGH", 5000.0, 11, 80.0, 5, 0.90, 30, 2, 20, 10000.0,
     10, 12000.0, 5.0, 85.0, "POS", "OTP", 0, 1, 1, 1,
@@ -154,3 +155,30 @@ def test_clearance_uses_indonesian(isolated_db, monkeypatch):
     agent = _build_agent_with_stubbed_rag(monkeypatch)
     result = agent.invoke({"transaction_id": "TXN_LOW", "language": "id"})
     assert result["report"]["final_assessment"].startswith("Tidak ada sinyal risiko")
+
+
+def test_llm_outage_still_delivers_and_saves_the_decision(isolated_db, monkeypatch):
+    _insert([_HIGH_RISK_TX])
+
+    def _down(**_):
+        raise ReportUnavailable("APIConnectionError", billed=False)
+
+    monkeypatch.setattr("app.agents.fraud_agent.generate_report", _down)
+    agent = _build_agent_with_stubbed_rag(monkeypatch)
+    result = agent.invoke({"transaction_id": "TXN_HIGH", "language": "id"})
+
+    assert result["llm_unreachable"] is True
+    assert result["report"]["flagged"] is True
+    assert result["report"]["narrative_available"] is False
+    assert result["report"]["final_assessment"].startswith("Skor 100 dari 100, risiko tinggi.")
+    assert get_recent_investigations()[0]["narrative_available"] is False
+
+
+def test_older_database_gets_the_new_column(isolated_db):
+    with get_connection() as conn:
+        conn.execute("ALTER TABLE investigation_logs DROP COLUMN narrative_available")
+    upgrade_db()
+    upgrade_db()
+    with get_connection() as conn:
+        columns = [row["name"] for row in conn.execute("PRAGMA table_info(investigation_logs)")]
+    assert columns.count("narrative_available") == 1

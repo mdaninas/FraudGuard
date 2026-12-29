@@ -5,15 +5,25 @@ Fixed flow (MVP):
 """
 
 import json
+import logging
 from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
 from app.database.db import get_connection
 from app.tools.rag_tool import retrieve_policy_for_reasons
-from app.tools.report_tool import LLMReportPart, generate_report
+from app.tools.report_tool import (
+    LLMReportPart,
+    ReportUnavailable,
+    generate_report,
+    quote_policy,
+    summarize_without_llm,
+)
 from app.tools.risk_scoring_tool import calculate_risk_score
 from app.tools.sql_tool import get_transaction_by_id
+
+
+logger = logging.getLogger("fraudguard")
 
 
 class AgentState(TypedDict, total=False):
@@ -23,6 +33,7 @@ class AgentState(TypedDict, total=False):
     risk_result: dict
     policy_snippets: list[dict]
     report: dict
+    llm_unreachable: bool
     error: str
 
 
@@ -51,6 +62,9 @@ def _generate_report(state: AgentState) -> AgentState:
     snippets = state.get("policy_snippets", [])
     language = state.get("language", "en")
 
+    narrative_available = True
+    llm_unreachable = False
+
     if not risk["reasons"]:
         llm_part = LLMReportPart(
             policy_references=[],
@@ -62,12 +76,22 @@ def _generate_report(state: AgentState) -> AgentState:
             ),
         )
     else:
-        llm_part = generate_report(
-            transaction=state["transaction"],
-            risk_result=risk,
-            policy_snippets=snippets,
-            language=language,
-        )
+        try:
+            llm_part = generate_report(
+                transaction=state["transaction"],
+                risk_result=risk,
+                policy_snippets=snippets,
+                language=language,
+            )
+        except ReportUnavailable as exc:
+            # The decision doesn't depend on the LLM, so still deliver it.
+            logger.error("report.unavailable", extra={"reason": str(exc)})
+            narrative_available = False
+            llm_unreachable = not exc.billed
+            llm_part = LLMReportPart(
+                policy_references=[quote_policy(s) for s in snippets],
+                final_assessment=summarize_without_llm(risk, language),
+            )
 
     report = {
         "transaction_id": state["transaction_id"],
@@ -80,8 +104,9 @@ def _generate_report(state: AgentState) -> AgentState:
         "policy_references": list(llm_part.policy_references),
         "recommended_actions": list(llm_part.recommended_actions),
         "final_assessment": llm_part.final_assessment,
+        "narrative_available": narrative_available,
     }
-    return {"report": report}
+    return {"report": report, "llm_unreachable": llm_unreachable}
 
 
 def _save_log(state: AgentState) -> AgentState:
@@ -91,8 +116,9 @@ def _save_log(state: AgentState) -> AgentState:
             """
             INSERT INTO investigation_logs
                 (transaction_id, risk_score, risk_level, flagged, review_required,
-                 suspicious_factors, policy_references, recommended_actions, final_assessment)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 suspicious_factors, policy_references, recommended_actions, final_assessment,
+                 narrative_available)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 r["transaction_id"],
@@ -104,6 +130,7 @@ def _save_log(state: AgentState) -> AgentState:
                 json.dumps(r["policy_references"]),
                 json.dumps(r["recommended_actions"]),
                 r["final_assessment"],
+                int(r["narrative_available"]),
             ),
         )
     return {}
