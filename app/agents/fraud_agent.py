@@ -10,6 +10,7 @@ from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from app import history_store
 from app.database.db import get_connection
 from app.tools.rag_tool import retrieve_policy_for_reasons
 from app.tools.report_tool import (
@@ -112,7 +113,7 @@ def _generate_report(state: AgentState) -> AgentState:
 def _save_log(state: AgentState) -> AgentState:
     r = state["report"]
     with get_connection() as conn:
-        conn.execute(
+        log_id = conn.execute(
             """
             INSERT INTO investigation_logs
                 (transaction_id, risk_score, risk_level, flagged, review_required,
@@ -132,7 +133,8 @@ def _save_log(state: AgentState) -> AgentState:
                 r["final_assessment"],
                 int(r["narrative_available"]),
             ),
-        )
+        ).lastrowid
+    history_store.save(log_id)
     return {}
 
 

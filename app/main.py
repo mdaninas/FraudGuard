@@ -10,6 +10,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
+from app import history_store
 from app.config import settings
 from app.database.db import get_connection
 from app.evaluation import evaluate_flagging
@@ -132,6 +133,7 @@ def health(response: Response) -> dict[str, str]:
         "status": "ok" if overall_ok else "degraded",
         "db": db_status,
         "chroma": chroma_status,
+        "history": history_store.status(),
     }
 
 

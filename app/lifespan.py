@@ -88,6 +88,15 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("auto_bootstrap=False, lewati pengecekan state")
 
+    # After bootstrap: restored reports refer to rows in the transactions table.
+    from app import history_store
+
+    try:
+        restored = await asyncio.to_thread(history_store.restore)
+        logger.info("history.restored", extra={"count": restored, "storage": history_store.status()})
+    except Exception:
+        logger.exception("history.restore_failed")
+
     yield
     logger.info("FraudGuard shutting down")
     # FastAPI's lifespan automatically drains in-flight requests

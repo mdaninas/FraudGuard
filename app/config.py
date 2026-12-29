@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'data' / 'fraudguard.db'}"
     chroma_persist_dir: Path = PROJECT_ROOT / "chroma_db"
 
+    # Folder on persistent storage for investigation history. Used only when its
+    # parent (the mount point) exists; otherwise history lives in SQLite alone.
+    history_dir: Path | None = None
+
     app_host: str = "0.0.0.0"
     app_port: int = 8000
 

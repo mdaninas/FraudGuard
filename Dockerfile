@@ -26,6 +26,10 @@ ENV UV_LINK_MODE=copy \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+# Riwayat investigasi permanen: aktif otomatis kalau storage di-mount di /data
+# (HF Spaces: Settings > Storage Buckets). Tanpa mount, riwayat hanya di SQLite.
+ENV HISTORY_DIR=/data/investigations
+
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./

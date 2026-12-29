@@ -28,6 +28,7 @@ def test_state(monkeypatch, seeded_database):
     monkeypatch.setattr(settings, "database_url", f"sqlite:///{seeded_database}")
     monkeypatch.setattr(settings, "api_key", "")
     monkeypatch.setattr(settings, "auto_bootstrap", False)
+    monkeypatch.setattr(settings, "history_dir", None)
 
     def no_live_llm():
         raise AssertionError("Tests must mock the LLM; live calls are disabled")

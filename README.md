@@ -24,7 +24,7 @@ hanya menulis narasi.
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 5.6
 Frontend    React 19, Vite, TypeScript, Tailwind v4
-Tests       pytest (83 backend), vitest (30 frontend)
+Tests       pytest (88 backend), vitest (30 frontend)
 ```
 
 ### Cara kerjanya
@@ -148,6 +148,10 @@ Langkah:
    - Variable: `AUTO_BOOTSTRAP` = `true` (wajib — agar SQLite + ChromaDB
      + ML model ter-generate saat first boot)
    - Variable (opsional): `DAILY_INVESTIGATE_CAP` = `200` (default)
+   - Agar riwayat tidak hilang saat deploy: buat bucket private di
+     <https://huggingface.co/new-bucket>, lalu pasang di **Settings** Space
+     dengan mount path `/data` dan akses read-write. `/health` akan
+     menampilkan `"history": "persistent"`.
 4. Di tab **Files**, link repo GitHub atau push manual via `git push hf`.
 5. HF Spaces auto-build dari `Dockerfile`. Build pertama ~5–8 menit
    (frontend npm install + python deps + embedding warmup). Boot
@@ -243,7 +247,7 @@ container restart.
 uv run pytest -v
 ```
 
-83 tes backend dan 30 tes frontend. Jalankan frontend dengan:
+88 tes backend dan 30 tes frontend. Jalankan frontend dengan:
 
 ```powershell
 cd frontend
@@ -305,7 +309,7 @@ writes prose.
 ```
 Backend     Python 3.12, FastAPI, LangGraph, ChromaDB, SQLite, Claude Sonnet 5.6
 Frontend    React 19, Vite, TypeScript, Tailwind v4
-Tests       pytest (83 backend), vitest (30 frontend)
+Tests       pytest (88 backend), vitest (30 frontend)
 ```
 
 ### How it works
@@ -428,6 +432,10 @@ Steps:
    - Variable: `AUTO_BOOTSTRAP` = `true` (required — so SQLite +
      ChromaDB + ML model regenerate on first boot)
    - Variable (optional): `DAILY_INVESTIGATE_CAP` = `200` (default)
+   - To keep history across deploys: create a private bucket at
+     <https://huggingface.co/new-bucket>, then attach it in the Space
+     **Settings** with mount path `/data` and read-write access. `/health`
+     then shows `"history": "persistent"`.
 4. Under **Files**, link the GitHub repo or `git push hf` manually.
 5. HF Spaces auto-builds from `Dockerfile`. First build takes ~5–8
    minutes (frontend npm install + python deps + embedding warmup).
@@ -522,7 +530,7 @@ container restarts.
 uv run pytest -v
 ```
 
-83 backend tests and 30 frontend tests. For the frontend:
+88 backend tests and 30 frontend tests. For the frontend:
 
 ```powershell
 cd frontend
